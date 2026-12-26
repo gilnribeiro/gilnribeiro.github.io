@@ -530,6 +530,10 @@ h1 {
   align-items: start;
 }
 
+.platform-row.is-text {
+  grid-template-columns: 1fr;
+}
+
 .platform-logo-slot {
   width: 1.35rem;
   height: 1.35rem;
@@ -578,6 +582,7 @@ h1 {
   gap: 0.45rem;
   margin-top: 0.45rem;
   align-items: stretch;
+  min-height: 64rem;
 }
 
 .timeline-years {
@@ -611,20 +616,27 @@ h1 {
 }
 
 .timeline-roles {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0.45rem;
+  min-height: 64rem;
+}
+
+.timeline-slot {
+  position: absolute;
+  min-height: 6.6rem;
 }
 
 .timeline-card {
   width: 100%;
+  height: 100%;
+  min-height: 6.6rem;
   display: grid;
-  grid-template-columns: 1.7rem 1fr;
-  gap: 0.5rem;
+  grid-template-columns: 1.35rem 1fr;
+  gap: 0.35rem;
   align-content: start;
-  padding: 0.65rem 0.7rem;
+  padding: 0.45rem 0.4rem;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
@@ -632,6 +644,17 @@ h1 {
   font: inherit;
   cursor: pointer;
   border-radius: 12px;
+  overflow: hidden;
+}
+
+.timeline-slot.is-compact .timeline-card {
+  grid-template-columns: 1fr;
+  padding: 0.4rem 0.38rem;
+}
+
+.timeline-slot.is-compact .timeline-mark,
+.timeline-slot.is-compact .place {
+  display: none;
 }
 
 .timeline-card:hover,
@@ -644,12 +667,12 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.7rem;
-  height: 1.7rem;
+  width: 1.35rem;
+  height: 1.35rem;
   border-radius: 8px;
   border: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: 0.58rem;
+  font-size: 0.52rem;
   color: var(--accent);
 }
 
@@ -666,12 +689,20 @@ h1 {
 }
 
 .timeline-copy strong {
-  font-size: 0.95rem;
+  font-size: 0.78rem;
+  overflow-wrap: break-word;
+  hyphens: manual;
 }
 
 .timeline-copy .place,
 .timeline-copy .when {
-  font-size: 0.8rem;
+  font-size: 0.66rem;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.timeline-slot:not(.is-compact) .timeline-copy strong {
+  font-size: 0.86rem;
 }
 
 .place,
@@ -1062,6 +1093,15 @@ h1 {
 
   .career-timeline {
     grid-template-columns: 2.2rem 0.55rem 1fr;
+    min-height: 68rem;
+  }
+
+  .timeline-roles {
+    min-height: 68rem;
+  }
+
+  .timeline-copy strong {
+    font-size: 0.86rem;
   }
 
   .sheet-layer {

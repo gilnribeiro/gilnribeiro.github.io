@@ -7,7 +7,10 @@ function WorkPreview({ item }: { item: WorkItem }) {
     case 'ato-monitor':
       return (
         <figure className="work-preview">
-          <img src="/previews/ato-home.png" alt="Public homepage of the African Trade Observatory" />
+          <img
+            src="/previews/ato-home.png"
+            alt="Public landing page of the African Trade Observatory at ato.africa/en"
+          />
           <figcaption>Public page · ato.africa/en</figcaption>
         </figure>
       )

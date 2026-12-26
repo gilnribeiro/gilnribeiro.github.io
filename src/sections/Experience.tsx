@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
-import { timeline, timelineEndYear, timelineStartYear } from '../content'
+import { timeline, timelineEndYear, timelineStartYear, type TimelineId, type TimelineItem } from '../content'
 
 function monogram(place: string): string {
   if (place.includes('International Trade Centre')) {
@@ -22,6 +22,62 @@ function monogram(place: string): string {
 }
 
 const years = Array.from({ length: timelineEndYear - timelineStartYear + 1 }, (_, index) => timelineEndYear - index)
+const railYears = timelineEndYear - timelineStartYear
+
+function yearToPercent(year: number): number {
+  const clamped = Math.min(timelineEndYear, Math.max(timelineStartYear, year))
+  return ((timelineEndYear - clamped) / railYears) * 100
+}
+
+function layoutFor(id: TimelineId): { lane: number; span: number } {
+  switch (id) {
+    case 'itc':
+    case 'bachelors':
+      return { lane: 0, span: 2 }
+    case 'fellow':
+      return { lane: 0, span: 1 }
+    case 'inner-choice':
+      return { lane: 1, span: 1 }
+    case 'alfie':
+    case 'masters':
+      return { lane: 2, span: 1 }
+    default: {
+      const exhaustive: never = id
+      return exhaustive
+    }
+  }
+}
+
+function visualEnd(entry: TimelineItem): number {
+  switch (entry.id) {
+    case 'bachelors': {
+      const fellow = timeline.find((item) => item.id === 'fellow')
+      return fellow ? Math.min(entry.end, fellow.start) : entry.end
+    }
+    case 'alfie':
+    case 'itc':
+    case 'fellow':
+    case 'inner-choice':
+    case 'masters':
+      return entry.end
+    default: {
+      const exhaustive: never = entry.id
+      return exhaustive
+    }
+  }
+}
+
+function roleStyle(entry: TimelineItem): { top: string; height: string; left: string; width: string } {
+  const { lane, span } = layoutFor(entry.id)
+  const top = yearToPercent(visualEnd(entry))
+  const bottom = yearToPercent(entry.start)
+  return {
+    top: `${top}%`,
+    height: `${Math.max(bottom - top, 0)}%`,
+    left: `calc(${lane} * 33.333%)`,
+    width: `calc(${span} * 33.333% - 0.28rem)`,
+  }
+}
 
 export function Experience() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
@@ -54,7 +110,11 @@ export function Experience() {
         </div>
         <ol className="timeline-roles">
           {timeline.map((entry, index) => (
-            <li key={entry.id}>
+            <li
+              key={entry.id}
+              className={layoutFor(entry.id).span === 1 ? 'timeline-slot is-compact' : 'timeline-slot'}
+              style={roleStyle(entry)}
+            >
               <button type="button" className="timeline-card" onClick={() => setOpenIndex(index)}>
                 <span className="timeline-mark" aria-hidden="true">
                   {monogram(entry.place)}
