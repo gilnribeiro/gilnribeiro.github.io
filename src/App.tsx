@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { CustomCursor } from './components/CustomCursor'
+import { Mascot } from './components/Mascot'
 import { Nav } from './components/Nav'
 import { Panel } from './components/Panel'
 import { scrollToHash } from './scroll'
@@ -38,6 +39,7 @@ export default function App() {
   return (
     <div className="workspace">
       <CustomCursor />
+      <Mascot />
       <Nav onPrev={() => shift(-1)} onNext={() => shift(1)} />
       <main className="rail" ref={railRef}>
         <Panel id="about" label="About">

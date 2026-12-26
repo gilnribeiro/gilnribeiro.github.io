@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { timeline, timelineEndYear, timelineStartYear, type TimelineId, type TimelineItem } from '../content'
+import { Certificates } from './Certificates'
 
 function monogram(place: string): string {
   if (place.includes('International Trade Centre')) {
@@ -74,8 +75,8 @@ function roleStyle(entry: TimelineItem): { top: string; height: string; left: st
   return {
     top: `${top}%`,
     height: `${Math.max(bottom - top, 0)}%`,
-    left: `calc(${lane} * 33.333%)`,
-    width: `calc(${span} * 33.333% - 0.28rem)`,
+    left: `calc(${lane} * 33.333% + 0.12rem)`,
+    width: `calc(${span} * 33.333% - 0.46rem)`,
   }
 }
 
@@ -98,9 +99,14 @@ export function Experience() {
       <p className="panel-lead">Contractor work at the International Trade Centre, and contribution work on Alfie.</p>
       <p className="timeline-span">2017 — present</p>
       <div className="career-timeline">
+        <div className="timeline-grid" aria-hidden="true">
+          {years.map((year) => (
+            <span key={year} className="timeline-grid-line" style={{ top: `${yearToPercent(year)}%` }} />
+          ))}
+        </div>
         <div className="timeline-years" aria-hidden="true">
           {years.map((year) => (
-            <span key={year} className="timeline-year">
+            <span key={year} className="timeline-year" style={{ top: `${yearToPercent(year)}%` }}>
               {year}
             </span>
           ))}
@@ -113,6 +119,7 @@ export function Experience() {
             <li
               key={entry.id}
               className={layoutFor(entry.id).span === 1 ? 'timeline-slot is-compact' : 'timeline-slot'}
+              data-role={entry.id}
               style={roleStyle(entry)}
             >
               <button type="button" className="timeline-card" onClick={() => setOpenIndex(index)}>
@@ -129,6 +136,7 @@ export function Experience() {
           ))}
         </ol>
       </div>
+      <Certificates />
       {item ? (
         <Sheet
           titleId="career-sheet-title"
@@ -138,7 +146,18 @@ export function Experience() {
           onPrev={() => move(-1)}
           onNext={() => move(1)}
         >
-          <p>{item.detail}</p>
+          {item.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          {item.bullets ? (
+            <ul>
+              {item.bullets.map((bullet) => (
+                <li key={bullet}>{bullet}</li>
+              ))}
+            </ul>
+          ) : null}
+          {item.cicd ? <p>{item.cicd}</p> : null}
+          {item.note ? <p className="sheet-note">{item.note}</p> : null}
         </Sheet>
       ) : null}
     </>

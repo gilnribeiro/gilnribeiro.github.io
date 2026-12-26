@@ -36,16 +36,18 @@ void main() {
     uv.x = (uv.x - 0.5) * scale + 0.5;
   }
   uv = clamp(uv, 0.0, 1.0);
+  vec2 focus = vec2(0.465, 0.385);
+  uv = (uv - 0.5) / 3.05 + focus;
+  uv = clamp(uv, 0.0, 1.0);
   vec3 sampleColor = texture2D(u_tex, uv).rgb;
-  sampleColor = pow(sampleColor, vec3(0.86));
+  sampleColor = pow(sampleColor, vec3(0.96));
   float lum = dot(sampleColor, vec3(0.299, 0.587, 0.114));
-  vec3 graded = mix(vec3(lum), sampleColor, 0.18);
-  graded = mix(u_ground, graded, 0.78);
-  graded = mix(graded, graded * u_accent, 0.22);
-  graded += u_secondary * lum * 0.08;
-  float band = step(0.5, fract(gl_FragCoord.y / 3.0));
-  graded *= 0.88 + 0.12 * band;
-  float grain = (hash(floor(gl_FragCoord.xy / 2.0)) - 0.5) * 0.04;
+  vec3 graded = mix(vec3(lum), sampleColor, 0.86);
+  graded = mix(graded, graded * mix(vec3(1.0), u_accent, 0.35), 0.10);
+  graded += u_secondary * lum * 0.03;
+  float band = step(0.5, fract(gl_FragCoord.y / 4.0));
+  graded *= 0.95 + 0.05 * band;
+  float grain = (hash(floor(gl_FragCoord.xy / 2.0)) - 0.5) * 0.02;
   gl_FragColor = vec4(clamp(graded + grain, 0.0, 1.0), 1.0);
 }
 `
@@ -118,7 +120,7 @@ export function PortraitCanvas() {
     let frame = 0
 
     const image = new Image()
-    image.src = '/photos/portrait.jpeg'
+    image.src = '/photos/surf-portrait.jpg'
 
     function draw() {
       if (!ready || !gl || !canvas) {
@@ -195,7 +197,7 @@ export function PortraitCanvas() {
   }, [])
 
   if (failed) {
-    return <img src="/photos/portrait.jpeg" alt="João Gil Ribeiro" width="420" height="560" />
+    return <img src="/photos/surf-portrait.jpg" alt="João Gil Ribeiro" width="420" height="560" />
   }
 
   return (

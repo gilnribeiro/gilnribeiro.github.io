@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { links, navItems } from '../content'
 import { scrollToHash } from '../scroll'
+import { MascotStill } from './Mascot'
 import { PaletteToggle } from './PaletteToggle'
 
 export function Nav({ onPrev, onNext }: { onPrev: () => void; onNext: () => void }) {
@@ -34,6 +35,7 @@ export function Nav({ onPrev, onNext }: { onPrev: () => void; onNext: () => void
             go('#about')
           }}
         >
+          <MascotStill />
           João Gil Ribeiro
         </a>
         <button
