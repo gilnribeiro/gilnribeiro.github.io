@@ -9,18 +9,18 @@ export function Platforms() {
         loads, and the backend that feeds the public monitor.
       </p>
       <dl className="platform-list">
-        {platforms.map((platform) => (
-          <div key={platform.name} className="platform-row">
-            <PlatformLogo
-              src={'logo' in platform ? platform.logo : undefined}
-              kind={'logoKind' in platform ? platform.logoKind : undefined}
-            />
-            <div>
-              <dt>{platform.name}</dt>
-              <dd>{platform.note}</dd>
+        {platforms.map((platform) => {
+          const hasLogo = 'logo' in platform
+          return (
+            <div key={platform.name} className={hasLogo ? 'platform-row' : 'platform-row is-text'}>
+              {hasLogo ? <PlatformLogo src={platform.logo} kind={platform.logoKind} /> : null}
+              <div>
+                <dt>{platform.name}</dt>
+                <dd>{platform.note}</dd>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </dl>
     </>
   )

@@ -204,8 +204,10 @@ export const pipelines: Pipeline[] = [
   },
 ]
 
+export type TimelineId = 'alfie' | 'itc' | 'fellow' | 'inner-choice' | 'masters' | 'bachelors'
+
 export type TimelineItem = {
-  id: string
+  id: TimelineId
   when: string
   title: string
   place: string
