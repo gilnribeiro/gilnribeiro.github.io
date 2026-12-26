@@ -4,6 +4,9 @@ export function Interests() {
   return (
     <section id="interests" className="stack-block">
       <p className="label">Interests</p>
+      <figure className="interest-photo">
+        <img src="/photos/surf-wave.jpg" alt="Ocean and surfing" width="1024" height="682" />
+      </figure>
       <ul className="interest-list">
         {interests.map((interest) => (
           <li key={interest.id}>{interest.title}</li>

@@ -6,6 +6,7 @@ export function panelIdForHash(hash: string): PanelId | null {
       return 'about'
     case 'career':
     case 'experience':
+    case 'certificates':
       return 'career'
     case 'work':
       return 'work'
