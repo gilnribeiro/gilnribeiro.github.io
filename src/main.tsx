@@ -1,0 +1,19 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import { applyStoredPalette } from './theme'
+import './index.css'
+
+applyStoredPalette()
+
+const root = document.getElementById('root')
+
+if (!root) {
+  throw new Error('Root element was not found.')
+}
+
+createRoot(root).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
