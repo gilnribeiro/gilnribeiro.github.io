@@ -24,7 +24,8 @@ export const platforms = [
   { name: 'Polars', note: 'Warehouse and exchange-rate transforms', logo: '/logos/polars.svg', logoKind: 'mark' },
   { name: 'SQL Server', note: 'Loads for observatory data work', logo: '/logos/sqlserver.svg', logoKind: 'official' },
   { name: 'Dagster', note: 'Orchestrated processing jobs', logo: '/logos/dagster.svg', logoKind: 'official' },
-  { name: 'AWS', note: 'Cloud runs around the data platform' },
+  { name: 'AWS', note: 'Cloud runs for African Trade Observatory data work' },
+  { name: 'Supabase', note: 'Alfie sign-in and data access', logo: '/logos/supabase.svg', logoKind: 'official' },
   { name: 'Docker', note: 'Packaged jobs and services', logo: '/logos/docker.svg', logoKind: 'mark' },
   { name: 'GitHub Actions', note: 'Checks, builds, and delivery', logo: '/logos/githubactions.svg', logoKind: 'mark' },
 ] as const
@@ -51,9 +52,9 @@ export const recentWork: WorkItem[] = [
   },
   {
     id: 'alfie',
-    kicker: 'Recent product engineering',
+    kicker: 'Full-stack product work',
     title: 'Alfie',
-    body: 'Alfie is an AI guest host on WhatsApp for weddings and events. Contribution work since 19 November 2026 includes sign-in flows and delivery.',
+    body: 'Alfie is an AI guest host on WhatsApp for weddings and events. Full-stack product work since 19 November 2026 includes encryption, virtual machines, cybersecurity, sign-in flows, and delivery.',
     href: links.alfie,
     hrefLabel: 'Open Alfie',
     tools: ['FastAPI', 'PostgreSQL', 'React', 'TypeScript'],
@@ -111,167 +112,85 @@ export const earlierWork: WorkItem[] = [
   },
 ]
 
-export type PipelineId = 'observatory' | 'rates'
+export type HighlightFigure = 'indicators' | 'quality' | 'loads' | 'rates'
 
-export type StageFigure = 'quality' | 'indicators' | 'correct' | 'harmonize'
-
-export type PipelineStage = {
-  id: string
+export type WorkHighlight = {
+  id: HighlightFigure
   name: string
   summary: string
-  detail: string
   paragraphs: string[]
+  tools?: string[]
+  figure: HighlightFigure
   sourceHref?: string
   sourceLabel?: string
-  figure?: StageFigure
 }
 
-export type Pipeline = {
-  id: PipelineId
-  name: string
-  intro: string
-  tools?: string[]
-  stages: PipelineStage[]
-}
+export const rateFlow = [
+  { id: 'collect', name: 'Collect', summary: 'Download the day’s quotes' },
+  { id: 'reconcile', name: 'Reconcile', summary: 'Compare with recent history' },
+  { id: 'check', name: 'Check', summary: 'Handle isolated spikes' },
+  { id: 'store', name: 'Store', summary: 'Load SQL Server' },
+] as const
 
-export const pipelines: Pipeline[] = [
+export const workHighlights: WorkHighlight[] = [
   {
-    id: 'observatory',
-    name: 'Observatory backend',
-    intro: 'National customs files become harmonized trade data and indicators for the monitor.',
-    tools: ['Python', 'Polars', 'Dagster', 'SQL Server'],
-    stages: [
-      {
-        id: 'extract',
-        name: 'Extract',
-        summary: 'Bring submissions in',
-        detail: 'Country customs files are taken in so later stages can check and reshape them.',
-        paragraphs: [
-          'Country customs files are taken in so later stages can check and reshape them.',
-          'The public pipeline description says extraction retrieves new submissions for processing.',
-        ],
-        sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/pipeline_description.html',
-        sourceLabel: 'Public ATO pipeline description',
-      },
-      {
-        id: 'raw',
-        name: 'Raw',
-        summary: 'Load and preprocess',
-        detail: 'Files that pass extraction are loaded and preprocessed for later checks.',
-        paragraphs: [
-          'Files that pass extraction are loaded and preprocessed for later checks.',
-          'The public docs treat raw transaction processing as its own stage between extraction and data quality.',
-        ],
-        sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/pipeline_description.html',
-        sourceLabel: 'Public ATO pipeline description',
-      },
-      {
-        id: 'quality',
-        name: 'Quality',
-        summary: 'Check the records',
-        detail: 'Incoming records are checked before they move on.',
-        paragraphs: [
-          'Incoming records are checked before they move on.',
-          'The public data-quality page groups the checks as structural conformance, absolute anomalies, cross-field validations, and temporal validations.',
-          'Published severity outcomes: Critical halts processing. Error must be corrected before indicators. Warning proceeds but is flagged. Info documents edge cases.',
-          'A published worked path, not a sample declaration: a product code is checked against reference tables. A missing or invalid code is a finding. A critical finding stops the pipeline. A correctable finding goes to Corrections.',
-          'The public data-quality page describes check types. It does not publish a filled-in example report.',
-        ],
-        sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/detailed_overview/data_quality.html',
-        sourceLabel: 'Public ATO data quality overview',
-        figure: 'quality',
-      },
-      {
-        id: 'correct',
-        name: 'Correct',
-        summary: 'Repair what can be repaired',
-        detail: 'Where a correction is defined, the pipeline applies it so the later tables are comparable.',
-        paragraphs: [
-          'Where a correction is defined, the pipeline applies it so the later tables are comparable.',
-          'The published correction flow is quality findings, correction rules, dependent-field updates, and an audit of what changed.',
-        ],
-        sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/detailed_overview/correction.html',
-        sourceLabel: 'Public ATO corrections overview',
-        figure: 'correct',
-      },
-      {
-        id: 'harmonize',
-        name: 'Harmonize',
-        summary: 'Make the records comparable',
-        detail: 'Transactions and reference tables are brought onto a common footing for later loads and indicators.',
-        paragraphs: [
-          'Country-specific corrected files become comparable tables.',
-          'Published transformation kinds are schema, country codes, product codes, transport codes, regimes, and dates.',
-        ],
-        sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/detailed_overview/harmonization.html',
-        sourceLabel: 'Public ATO harmonization overview',
-        figure: 'harmonize',
-      },
-      {
-        id: 'load',
-        name: 'Load',
-        summary: 'Write the warehouse',
-        detail: 'Harmonized results are loaded to Microsoft SQL Server.',
-        paragraphs: [
-          'Harmonized results and indicators are written to Microsoft SQL Server.',
-          'The public loading overview says indicator reloads can replace the relevant published slice.',
-        ],
-        sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/detailed_overview/loading_exports.html',
-        sourceLabel: 'Public ATO loading overview',
-      },
-      {
-        id: 'indicators',
-        name: 'Indicators',
-        summary: 'Feed the monitor',
-        detail: 'Analytical indicators are generated from the loaded data for the public monitor.',
-        paragraphs: [
-          'Analytical indicators are generated from the loaded data for the public monitor.',
-          'The public pipeline description names Trade Concentration, Mode of Transport, Revealed Comparative Advantage, Seasonality, Tax Revenues, Border Crossing Time, Trader Type, and the TradeMap family.',
-          'Trader Type is generated first. Tax Revenue, Border Crossing Time, Seasonality, and RUP wait on it. If Trader Type fails, those dependent indicators are skipped.',
-          'Published Trader Type example: commercial traders are classified by age and size. Age uses first appearance in the trade data: New, Young with 1-3 years of history, and Established with 4 or more years. Size uses trade-value quartiles: Very Small, Small, Large, and Very Large.',
-          'Published year-completeness example: if data extends through 31 December 2024, 2024 classifications use 2024 data. If data only extends through November 2024, 2024 classifications use 2023 data.',
-        ],
-        sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/indicators.html',
-        sourceLabel: 'Public ATO indicators overview',
-        figure: 'indicators',
-      },
+    id: 'indicators',
+    name: 'Indicator generation',
+    summary: 'Turn harmonized trade data into published indicators',
+    paragraphs: [
+      'Harmonized trade data is turned into published indicators for the African Trade Observatory. I am the primary author and current maintainer of the current indicator code.',
+      'I set indicator calculation up first as country notebooks, then as pipeline modules, then as Dagster assets with explicit dependencies. The documented path is orchestrated as assets and jobs.',
+      'I later replaced repeated per-indicator loads with one shared indicator input, and capped how far back a new file can pull months. I limited concurrent memory-heavy indicator steps after out-of-memory failures, and added adaptive chunking for large aggregations. I later worked on batched warehouse loads for indicator and table writes.',
+      'Indicators are generated from harmonized transaction data. A shared monthly load can reload the affected months, then indicator results are written to the warehouse. Trader Type is generated first. Tax Revenue, Border Crossing Time, Seasonality, and Rate of Utilization of Preferences wait on it. If Trader Type fails or is skipped, those dependent indicators skip. Mode of Transportation and Transportation Cost can run from the shared load without waiting on Trader Type.',
+      'Tariff Measures and Preferential Margin use tariff reference snapshots, not the harmonized transaction path. The TradeMap family shares one preprocess step, then branches into its leaf indicators.',
+      'Trader Type classifies commercial traders by age and size. Age uses first appearance: New, Young with 1-3 years of history, and Established with 4 or more years. Size uses trade-value quartiles: Very Small, Small, Large, and Very Large.',
+      'A published year-completeness example: if data extends through 31 December 2024, 2024 classifications use 2024 data. If data only extends through November 2024, 2024 classifications use 2023 data.',
     ],
+    tools: ['Python', 'Polars', 'Dagster', 'SQL Server', 'AWS'],
+    figure: 'indicators',
+    sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/indicators.html',
+    sourceLabel: 'Public ATO indicators overview',
+  },
+  {
+    id: 'quality',
+    name: 'Checking and correcting customs records',
+    summary: 'Check incoming records and repair correctable findings',
+    paragraphs: [
+      'Incoming records are checked, and correctable findings can be repaired before later tables are built. I worked on checking and correcting records. Quality authorship is shared.',
+      'The public data-quality page groups the checks as structural conformance, absolute anomalies, cross-field validations, and temporal validations.',
+      'Published severity outcomes: Critical halts processing. Error must be corrected before indicators. Warning proceeds but is flagged. Info documents edge cases.',
+      'The published correction flow is quality findings, correction rules, dependent-field updates, and an audit of what changed.',
+    ],
+    tools: ['Python', 'Polars', 'Dagster'],
+    figure: 'quality',
+    sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/detailed_overview/data_quality.html',
+    sourceLabel: 'Public ATO data quality overview',
+  },
+  {
+    id: 'loads',
+    name: 'Harmonized warehouse loads',
+    summary: 'Write comparable tables and indicators to SQL Server',
+    paragraphs: [
+      'Country-specific corrected files become comparable tables, then those results and indicators are written to SQL Server.',
+      'I worked on harmonization and warehouse loads, including batched SQL writes. That work is shared, and I did not design those stages alone.',
+      'The public loading overview says an indicator reload can replace the relevant published slice.',
+    ],
+    tools: ['Python', 'Polars', 'SQL Server', 'AWS'],
+    figure: 'loads',
+    sourceHref: 'https://african-trade-observatory-itc.github.io/ATO/detailed_overview/loading_exports.html',
+    sourceLabel: 'Public ATO loading overview',
   },
   {
     id: 'rates',
-    name: 'Exchange rates',
-    intro: 'A daily path that updates a warehouse of exchange rates.',
-    tools: ['Python', 'Polars', 'SQL Server'],
-    stages: [
-      {
-        id: 'collect',
-        name: 'Collect',
-        summary: 'Download the day’s quotes',
-        detail: 'Commercial exchange-rate quotes are downloaded for the dates the warehouse still needs.',
-        paragraphs: ['Commercial exchange-rate quotes are downloaded for the dates the warehouse still needs.'],
-      },
-      {
-        id: 'reconcile',
-        name: 'Reconcile',
-        summary: 'Compare with recent history',
-        detail: 'New quotes are set beside recent warehouse history so a rate can be chosen for each currency.',
-        paragraphs: ['New quotes are set beside recent warehouse history so a rate can be chosen for each currency.'],
-      },
-      {
-        id: 'check',
-        name: 'Check',
-        summary: 'Handle isolated spikes',
-        detail: 'Large day-to-day moves are flagged, and isolated outliers can be interpolated before the write.',
-        paragraphs: ['Large day-to-day moves are flagged, and isolated outliers can be interpolated before the write.'],
-      },
-      {
-        id: 'store',
-        name: 'Store',
-        summary: 'Load SQL Server',
-        detail: 'The day’s rates replace the affected warehouse rows, with logs for the run.',
-        paragraphs: ['The day’s rates replace the affected warehouse rows, with logs for the run.'],
-      },
+    name: 'Exchange-rate warehouse updates',
+    summary: 'Collect quotes, check them, and load SQL Server',
+    paragraphs: [
+      'A daily path collects commercial quotes, sets them beside recent warehouse history, handles isolated spikes, and loads SQL Server.',
+      'Commercial exchange-rate quotes are downloaded for the dates the warehouse still needs. New quotes are set beside recent warehouse history so a rate can be chosen for each currency.',
+      'Large day-to-day moves are flagged, and isolated outliers can be interpolated before the write. The day’s rates replace the affected warehouse rows, with logs for the run.',
     ],
+    tools: ['Python', 'Polars', 'SQL Server'],
+    figure: 'rates',
   },
 ]
 
@@ -298,11 +217,12 @@ export const timeline: TimelineItem[] = [
     id: 'alfie',
     when: 'From 19 November 2026',
     title: 'Alfie',
-    place: 'Contribution work',
+    place: 'Full-stack product work',
     paragraphs: [
-      'Contribution work on Alfie, an AI guest host on WhatsApp for weddings and events, from 19 November 2026 through 23 December 2026.',
-      'The work uses FastAPI, PostgreSQL, React, and TypeScript.',
-      'Guest-data encryption is unfinished.',
+      'Full-stack product work on Alfie, an AI guest host on WhatsApp for weddings and events, from 19 November 2026 through 23 December 2026.',
+      'The work uses FastAPI, PostgreSQL, React, TypeScript, and Supabase.',
+      'Encryption work includes guest-data protection. Guest-data encryption is unfinished.',
+      'Host work covers virtual machines around running the product. Cybersecurity work includes sign-in protection, access control, and safer deploys.',
     ],
     bullets: [
       'Planner sign-in and email one-time codes',
@@ -313,6 +233,9 @@ export const timeline: TimelineItem[] = [
       'Staging and production delivery',
       'Deploy safeguards',
       'Secrets loading',
+      'Guest-data encryption work, still unfinished',
+      'Virtual machines and host work',
+      'Sign-in protection, access control, and safer deploys',
     ],
     note: 'Public career listings do not describe this work.',
     cicd: 'I did not create Alfie’s first CI workflow. After joining, I extended CI with coverage gates and extra checks, and I added staging continuous delivery and production deploy and rollback workflows.',
@@ -323,11 +246,12 @@ export const timeline: TimelineItem[] = [
     id: 'itc',
     when: 'February 2022 — present',
     title: 'Economics & Data Engineer Consultant',
-    place: 'International Trade Centre · Contractor',
+    place: 'International Trade Centre · Consultant',
     paragraphs: [
-      'Contractor at the International Trade Centre as Economics & Data Engineer Consultant, from February 2022 to the present.',
-      'Data engineering at the African Trade Observatory: Dagster asset pipelines over customs data, processed primarily with Polars and loaded to Microsoft SQL Server.',
-      'The work produces Microsoft SQL Server tables, plus JSON, Excel, CSV, and Parquet, and covers data-quality checks and indicators.',
+      'Consultant at the International Trade Centre as Economics & Data Engineer Consultant, from February 2022 to the present.',
+      'Economist and data engineer at the African Trade Observatory. Data engineering was the main work, and being an economist mattered in that project.',
+      'I automated observatory data work with Python, Dagster, and AWS.',
+      'I am the primary author and current maintainer of the observatory indicator and pipeline code.',
       'I am the main engineer behind the ATO monitor backend. That work covers part of the backend that feeds the public observatory.',
     ],
     cicd: 'The ATO backend uses GitHub Actions. Colleagues built much of the CI and deploy foundation. I later worked on some of those workflows, including a development deploy-and-test workflow, documentation publishing, and CI smoke assessment.',

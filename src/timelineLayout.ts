@@ -137,23 +137,6 @@ function laneBox(lane: number, areaWidth: number): { left: number; width: number
   }
 }
 
-function usesSpanRail(id: TimelineId): boolean {
-  switch (id) {
-    case 'itc':
-    case 'bachelors':
-      return true
-    case 'alfie':
-    case 'masters':
-    case 'fellow':
-    case 'inner-choice':
-      return false
-    default: {
-      const exhaustive: never = id
-      return exhaustive
-    }
-  }
-}
-
 function layoutDesktop(
   areaWidth: number,
   baseHeight: number,
@@ -170,19 +153,6 @@ function layoutDesktop(
     const bottom = stretchedY(item.start, baseHeight, stretches)
     const height = Math.max(minCardHeight, bottom - top)
     const box = laneBox(laneFor(item.id), areaWidth)
-    if (usesSpanRail(item.id)) {
-      return {
-        key: item.id,
-        id: item.id,
-        index,
-        top,
-        height: minCardHeight,
-        left: box.left,
-        width: box.width,
-        compact: true,
-        spanHeight: height,
-      }
-    }
     return {
       key: item.id,
       id: item.id,
@@ -200,7 +170,7 @@ function layoutDesktop(
   const lastYear = years[years.length - 1]
   const height = Math.max(
     stretchedY(timelineStartYear, baseHeight, stretches),
-    ...cards.map((card) => card.top + (card.spanHeight ?? card.height)),
+    ...cards.map((card) => card.top + card.height),
     lastYear?.top ?? 0,
   )
   return { height, years, cards, spans: [] }
