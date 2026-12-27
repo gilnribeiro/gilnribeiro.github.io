@@ -10,8 +10,11 @@
         var stored = localStorage.getItem('review-palette')
         var theme = stored === 'acid-terminal' || stored === 'violet-signal' ? stored : 'night-grid'
         document.documentElement.dataset.theme = theme
+        var accents = localStorage.getItem('review-pixel-accents')
+        document.documentElement.dataset.accents = accents === 'on' ? 'on' : 'off'
       } catch (error) {
         document.documentElement.dataset.theme = 'night-grid'
+        document.documentElement.dataset.accents = 'off'
       }
     </script>
     <meta

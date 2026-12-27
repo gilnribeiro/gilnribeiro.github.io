@@ -1,3 +1,4 @@
+import { PlatformAccent } from '../components/PixelMark'
 import { PlatformLogo } from '../components/PlatformLogo'
 import { platforms } from '../content'
 
@@ -13,6 +14,7 @@ export function Platforms() {
           const hasLogo = 'logo' in platform
           return (
             <div key={platform.name} className={hasLogo ? 'platform-row' : 'platform-row is-text'}>
+              <PlatformAccent />
               {hasLogo ? <PlatformLogo src={platform.logo} kind={platform.logoKind} /> : null}
               <div>
                 <dt>{platform.name}</dt>

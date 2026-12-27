@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { PipelineAccent } from '../components/PixelMark'
 import { pipelines, type Pipeline, type PipelineId } from '../content'
 import { StageFigure } from './StageFigure'
 
@@ -80,6 +81,7 @@ function PipelineDiagram({
                 {String(index + 1).padStart(2, '0')}
               </span>
               {index < pipeline.stages.length - 1 ? <span className="pipeline-link" /> : null}
+              <PipelineAccent />
             </span>
             <div className="pipeline-node-wrap">
               {showRefs ? <p className="pipeline-side">Reference tables</p> : null}
