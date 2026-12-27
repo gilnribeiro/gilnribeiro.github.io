@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
-import { timeline, timelineEndYear, timelineStartYear, type TimelineId, type TimelineItem } from '../content'
+import { timeline, type TimelineItem } from '../content'
+import { layoutTimeline, type TimelineLayout } from '../timelineLayout'
 import { Certificates } from './Certificates'
 
 function monogram(place: string): string {
@@ -22,67 +23,50 @@ function monogram(place: string): string {
   return place.slice(0, 2).toUpperCase()
 }
 
-const years = Array.from({ length: timelineEndYear - timelineStartYear + 1 }, (_, index) => timelineEndYear - index)
-const railYears = timelineEndYear - timelineStartYear
-
-function yearToPercent(year: number): number {
-  const clamped = Math.min(timelineEndYear, Math.max(timelineStartYear, year))
-  return ((timelineEndYear - clamped) / railYears) * 100
+function remPx(): number {
+  return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 }
 
-function layoutFor(id: TimelineId): { lane: number; span: number } {
-  switch (id) {
-    case 'itc':
-    case 'bachelors':
-      return { lane: 0, span: 2 }
-    case 'fellow':
-      return { lane: 0, span: 1 }
-    case 'inner-choice':
-      return { lane: 1, span: 1 }
-    case 'alfie':
-    case 'masters':
-      return { lane: 2, span: 1 }
-    default: {
-      const exhaustive: never = id
-      return exhaustive
-    }
-  }
-}
-
-function visualEnd(entry: TimelineItem): number {
-  switch (entry.id) {
-    case 'bachelors': {
-      const fellow = timeline.find((item) => item.id === 'fellow')
-      return fellow ? Math.min(entry.end, fellow.start) : entry.end
-    }
-    case 'alfie':
-    case 'itc':
-    case 'fellow':
-    case 'inner-choice':
-    case 'masters':
-      return entry.end
-    default: {
-      const exhaustive: never = entry.id
-      return exhaustive
-    }
-  }
-}
-
-function roleStyle(entry: TimelineItem): { top: string; height: string; left: string; width: string } {
-  const { lane, span } = layoutFor(entry.id)
-  const top = yearToPercent(visualEnd(entry))
-  const bottom = yearToPercent(entry.start)
-  return {
-    top: `${top}%`,
-    height: `${Math.max(bottom - top, 0)}%`,
-    left: `calc(${lane} * 33.333% + 0.12rem)`,
-    width: `calc(${span} * 33.333% - 0.46rem)`,
-  }
+function readLayout(areaWidth: number): TimelineLayout {
+  const mobile = !window.matchMedia('(min-width: 901px)').matches
+  const rem = remPx()
+  return layoutTimeline({
+    mobile,
+    areaWidth,
+    baseHeight: (mobile ? 68 : 64) * rem,
+    minCardHeight: (mobile ? 4.8 : 6.2) * rem,
+    stackGap: 0.4 * rem,
+  })
 }
 
 export function Experience() {
+  const rolesRef = useRef<HTMLOListElement>(null)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const [layout, setLayout] = useState<TimelineLayout | null>(null)
   const item = openIndex === null ? null : timeline[openIndex]
+
+  useLayoutEffect(() => {
+    const roles = rolesRef.current
+    if (!roles) {
+      return
+    }
+    const node = roles
+
+    function update() {
+      const next = readLayout(node.clientWidth)
+      setLayout(next)
+    }
+
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    const media = window.matchMedia('(min-width: 901px)')
+    media.addEventListener('change', update)
+    return () => {
+      observer.disconnect()
+      media.removeEventListener('change', update)
+    }
+  }, [])
 
   function move(step: number) {
     setOpenIndex((current) => {
@@ -93,47 +77,88 @@ export function Experience() {
     })
   }
 
+  function openItem(index: number) {
+    setOpenIndex(index)
+  }
+
   return (
     <>
       <span id="experience" className="hash-anchor" />
       <p className="panel-lead">Contractor work at the International Trade Centre, and contribution work on Alfie.</p>
       <p className="timeline-span">2017 — present</p>
-      <div className="career-timeline">
+      <div className="career-timeline" style={layout ? { height: `${layout.height + 18}px` } : undefined}>
         <div className="timeline-grid" aria-hidden="true">
-          {years.map((year) => (
-            <span key={year} className="timeline-grid-line" style={{ top: `${yearToPercent(year)}%` }} />
+          {layout?.years.map((mark) => (
+            <span key={mark.year} className="timeline-grid-line" style={{ top: `${mark.top}px` }} />
           ))}
         </div>
         <div className="timeline-years" aria-hidden="true">
-          {years.map((year) => (
-            <span key={year} className="timeline-year" style={{ top: `${yearToPercent(year)}%` }}>
-              {year}
+          {layout?.years.map((mark) => (
+            <span key={mark.year} className="timeline-year" style={{ top: `${mark.top}px` }}>
+              {mark.year}
             </span>
           ))}
         </div>
         <div className="timeline-rail" aria-hidden="true">
           <span className="timeline-bar" />
         </div>
-        <ol className="timeline-roles">
-          {timeline.map((entry, index) => (
-            <li
-              key={entry.id}
-              className={layoutFor(entry.id).span === 1 ? 'timeline-slot is-compact' : 'timeline-slot'}
-              data-role={entry.id}
-              style={roleStyle(entry)}
-            >
-              <button type="button" className="timeline-card" onClick={() => setOpenIndex(index)}>
-                <span className="timeline-mark" aria-hidden="true">
-                  {monogram(entry.place)}
-                </span>
-                <span className="timeline-copy">
-                  <strong>{entry.title}</strong>
-                  <span className="place">{entry.place}</span>
-                  <span className="when">{entry.when}</span>
-                </span>
-              </button>
-            </li>
+        <div className="timeline-spans" aria-hidden="true">
+          {layout?.spans.map((span) => (
+            <span
+              key={span.id}
+              className="timeline-span-rail is-mobile"
+              data-role={span.id}
+              style={{
+                top: `${span.top}px`,
+                height: `${span.height}px`,
+                left: `${span.left}px`,
+              }}
+            />
           ))}
+        </div>
+        <ol className="timeline-roles" ref={rolesRef} style={layout ? { height: `${layout.height}px` } : undefined}>
+          {layout?.cards.map((card) => {
+            const entry: TimelineItem | undefined = timeline[card.index]
+            if (!entry) {
+              return null
+            }
+            return (
+              <li
+                key={card.key}
+                className={[
+                  'timeline-slot',
+                  card.compact ? 'is-compact' : '',
+                  card.spanHeight ? 'has-span' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                data-role={entry.id}
+                style={{
+                  top: `${card.top}px`,
+                  height: `${card.spanHeight ?? card.height}px`,
+                  left: `${card.left}px`,
+                  width: `${card.width}px`,
+                }}
+              >
+                {card.spanHeight ? <span className="timeline-span-rail" aria-hidden="true" /> : null}
+                <button
+                  type="button"
+                  className="timeline-card"
+                  style={card.spanHeight ? { height: `${card.height}px` } : undefined}
+                  onClick={() => openItem(card.index)}
+                >
+                  <span className="timeline-mark" aria-hidden="true">
+                    {monogram(entry.place)}
+                  </span>
+                  <span className="timeline-copy">
+                    <strong>{entry.title}</strong>
+                    <span className="place">{entry.place}</span>
+                    <span className="when">{entry.when}</span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
         </ol>
       </div>
       <Certificates />
