@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { pipelines, type Pipeline, type PipelineId } from '../content'
 import { StageFigure } from './StageFigure'
 
@@ -14,12 +14,14 @@ function PipelineDiagram({
   pipeline,
   activeId,
   litId,
-  onSelect,
+  onHighlight,
+  onOpen,
 }: {
   pipeline: Pipeline
   activeId: string
   litId: string
-  onSelect: (id: string) => void
+  onHighlight: (id: string) => void
+  onOpen: (id: string) => void
 }) {
   function onKeyDown(event: KeyboardEvent<HTMLOListElement>) {
     const focused = event.target
@@ -47,6 +49,9 @@ function PipelineDiagram({
       case 'End':
         next = pipeline.stages.length - 1
         break
+      case 'Enter':
+      case ' ':
+        return
       default:
         return
     }
@@ -55,7 +60,7 @@ function PipelineDiagram({
     if (!stage) {
       return
     }
-    onSelect(stage.id)
+    onHighlight(stage.id)
     window.requestAnimationFrame(() => {
       const button = document.getElementById(`stage-${pipeline.id}-${stage.id}`)
       button?.focus()
@@ -83,7 +88,7 @@ function PipelineDiagram({
                 id={`stage-${pipeline.id}-${stage.id}`}
                 className={['pipeline-node', active ? 'is-active' : '', lit ? 'is-lit' : ''].filter(Boolean).join(' ')}
                 aria-pressed={active}
-                onClick={() => onSelect(stage.id)}
+                onClick={() => onOpen(stage.id)}
               >
                 <strong>{stage.name}</strong>
                 <em>{stage.summary}</em>
@@ -105,76 +110,123 @@ function RatesInputs() {
   )
 }
 
+function panelBody(): HTMLElement | null {
+  const body = document.querySelector('#pipelines .panel-body')
+  return body instanceof HTMLElement ? body : null
+}
+
 export function Pipelines() {
   const observatory = pipelineById('observatory')
   const rates = pipelineById('rates')
-  const [pipelineId, setPipelineId] = useState<PipelineId>('observatory')
-  const pipeline = pipelineById(pipelineId)
-  const [stageId, setStageId] = useState(observatory.stages[0]?.id ?? '')
+  const [open, setOpen] = useState<{ pipelineId: PipelineId; stageId: string } | null>(null)
+  const [highlight, setHighlight] = useState<{ pipelineId: PipelineId; stageId: string } | null>(null)
   const [litId, setLitId] = useState('')
-  const stage = pipeline.stages.find((item) => item.id === stageId) ?? pipeline.stages[0]
-  const stageIndex = pipeline.stages.findIndex((item) => item.id === stage?.id)
+  const savedScroll = useRef(0)
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
-  function selectStage(nextPipeline: PipelineId, nextStage: string) {
-    setPipelineId(nextPipeline)
-    setStageId(nextStage)
-    setLitId(nextStage)
-    window.setTimeout(() => {
-      setLitId((current) => (current === nextStage ? '' : current))
-    }, 420)
+  const pipeline = open ? pipelineById(open.pipelineId) : null
+  const stage = pipeline?.stages.find((item) => item.id === open?.stageId) ?? null
+  const stageIndex = pipeline && stage ? pipeline.stages.findIndex((item) => item.id === stage.id) : -1
+
+  function showDiagrams() {
+    const returnId = open ? `stage-${open.pipelineId}-${open.stageId}` : null
+    setOpen(null)
     window.requestAnimationFrame(() => {
-      const detail = document.querySelector('.stage-detail')
-      const body = document.querySelector('#pipelines .panel-body')
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth'
-      if (window.matchMedia('(min-width: 901px)').matches && body instanceof HTMLElement) {
-        const active = body.querySelector('.pipeline-node.is-active')
-        if (active instanceof HTMLElement) {
-          const top = active.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop
-          body.scrollTo({ top: Math.max(0, top - 12), behavior })
-        }
-        return
+      const body = panelBody()
+      if (body && window.matchMedia('(min-width: 901px)').matches) {
+        body.scrollTop = savedScroll.current
       }
-      detail?.scrollIntoView({ block: 'nearest', behavior })
+      if (returnId) {
+        document.getElementById(returnId)?.focus()
+      }
     })
   }
 
-  if (!stage) {
-    return null
+  function openStage(pipelineId: PipelineId, stageId: string) {
+    const body = panelBody()
+    if (!open && body) {
+      savedScroll.current = body.scrollTop
+    }
+    setOpen({ pipelineId, stageId })
+    setHighlight({ pipelineId, stageId })
+    setLitId(stageId)
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reduce) {
+      window.setTimeout(() => {
+        setLitId((current) => (current === stageId ? '' : current))
+      }, 420)
+    } else {
+      setLitId('')
+    }
+    window.requestAnimationFrame(() => {
+      if (body) {
+        body.scrollTop = 0
+      }
+      if (!window.matchMedia('(min-width: 901px)').matches) {
+        document.getElementById('pipelines')?.scrollIntoView({
+          block: 'start',
+          behavior: reduce ? 'auto' : 'smooth',
+        })
+      }
+      headingRef.current?.focus()
+    })
   }
 
-  return (
-    <>
-      <p className="panel-lead">{pipeline.intro}</p>
+  function moveStage(step: number) {
+    if (!pipeline || stageIndex < 0) {
+      return
+    }
+    const next = pipeline.stages[(stageIndex + step + pipeline.stages.length) % pipeline.stages.length]
+    if (!next) {
+      return
+    }
+    openStage(pipeline.id, next.id)
+  }
 
-      <div className="pipeline-block">
-        <p className="label">{observatory.name}</p>
-        {observatory.tools ? <p className="pipeline-tools">{observatory.tools.join(' · ')}</p> : null}
-        <PipelineDiagram
-          pipeline={observatory}
-          activeId={pipelineId === 'observatory' ? stage.id : ''}
-          litId={pipelineId === 'observatory' ? litId : ''}
-          onSelect={(id) => selectStage('observatory', id)}
-        />
-      </div>
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    const opened = open
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key !== 'Escape') {
+        return
+      }
+      event.preventDefault()
+      const returnId = `stage-${opened.pipelineId}-${opened.stageId}`
+      setOpen(null)
+      window.requestAnimationFrame(() => {
+        const body = panelBody()
+        if (body && window.matchMedia('(min-width: 901px)').matches) {
+          body.scrollTop = savedScroll.current
+        }
+        document.getElementById(returnId)?.focus()
+      })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
-      <div className="pipeline-block">
-        <p className="label">{rates.name}</p>
-        {rates.tools ? <p className="pipeline-tools">{rates.tools.join(' · ')}</p> : null}
-        <RatesInputs />
-        <PipelineDiagram
-          pipeline={rates}
-          activeId={pipelineId === 'rates' ? stage.id : ''}
-          litId={pipelineId === 'rates' ? litId : ''}
-          onSelect={(id) => selectStage('rates', id)}
-        />
-      </div>
-
+  if (pipeline && stage) {
+    return (
       <div className="stage-detail" aria-live="polite">
-        <p className="label">
+        <div className="stage-detail-bar">
+          <button type="button" className="stage-back" onClick={showDiagrams}>
+            Back to pipelines
+          </button>
+          <div className="stage-stepper">
+            <button type="button" onClick={() => moveStage(-1)} aria-label="Previous stage">
+              Previous
+            </button>
+            <button type="button" onClick={() => moveStage(1)} aria-label="Next stage">
+              Next
+            </button>
+          </div>
+        </div>
+        <h2 className="stage-heading" ref={headingRef} tabIndex={-1}>
           {pipeline.name} · {String(stageIndex + 1).padStart(2, '0')} / {String(pipeline.stages.length).padStart(2, '0')}{' '}
           · {stage.name}
-        </p>
+        </h2>
         {stage.paragraphs.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
@@ -187,6 +239,37 @@ export function Pipelines() {
             </a>
           </p>
         ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <p className="panel-lead">{observatory.intro}</p>
+
+      <div className="pipeline-block">
+        <p className="label">{observatory.name}</p>
+        {observatory.tools ? <p className="pipeline-tools">{observatory.tools.join(' · ')}</p> : null}
+        <PipelineDiagram
+          pipeline={observatory}
+          activeId={highlight?.pipelineId === 'observatory' ? highlight.stageId : ''}
+          litId={litId}
+          onHighlight={(id) => setHighlight({ pipelineId: 'observatory', stageId: id })}
+          onOpen={(id) => openStage('observatory', id)}
+        />
+      </div>
+
+      <div className="pipeline-block">
+        <p className="label">{rates.name}</p>
+        {rates.tools ? <p className="pipeline-tools">{rates.tools.join(' · ')}</p> : null}
+        <RatesInputs />
+        <PipelineDiagram
+          pipeline={rates}
+          activeId={highlight?.pipelineId === 'rates' ? highlight.stageId : ''}
+          litId={litId}
+          onHighlight={(id) => setHighlight({ pipelineId: 'rates', stageId: id })}
+          onOpen={(id) => openStage('rates', id)}
+        />
       </div>
     </>
   )
