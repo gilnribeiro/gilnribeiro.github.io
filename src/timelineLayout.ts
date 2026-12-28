@@ -3,7 +3,6 @@ import {
   timelineEndYear,
   timelineStartYear,
   type TimelineId,
-  type TimelineItem,
 } from './content'
 
 export type TimelineCardLayout = {
@@ -15,7 +14,6 @@ export type TimelineCardLayout = {
   left: number
   width: number
   compact: boolean
-  spanHeight?: number
 }
 
 export type TimelineYearLayout = {
@@ -23,31 +21,16 @@ export type TimelineYearLayout = {
   top: number
 }
 
-export type TimelineSpanLayout = {
-  id: TimelineId
-  top: number
-  height: number
-  left: number
-  width: number
-}
-
 export type TimelineLayout = {
   height: number
   years: TimelineYearLayout[]
   cards: TimelineCardLayout[]
-  spans: TimelineSpanLayout[]
 }
 
 type Stretch = {
   newer: number
   older: number
   extra: number
-}
-
-type Band = {
-  newer: number
-  older: number
-  items: TimelineItem[]
 }
 
 const LANE_COUNT = 4
@@ -70,10 +53,6 @@ function laneFor(id: TimelineId): number {
       return exhaustive
     }
   }
-}
-
-function timelineIndex(id: TimelineId): number {
-  return timeline.findIndex((item) => item.id === id)
 }
 
 function scaleTop(): number {
@@ -173,126 +152,13 @@ function layoutDesktop(
     ...cards.map((card) => card.top + card.height),
     lastYear?.top ?? 0,
   )
-  return { height, years, cards, spans: [] }
-}
-
-function mobileBandYear(id: TimelineId): number {
-  switch (id) {
-    case 'alfie':
-    case 'itc':
-      return 2026
-    case 'masters':
-      return 2022
-    case 'fellow':
-    case 'inner-choice':
-      return 2021
-    case 'bachelors':
-      return 2019
-    default: {
-      const exhaustive: never = id
-      return exhaustive
-    }
-  }
-}
-
-function coversYear(item: TimelineItem, year: number): boolean {
-  const start = layoutYear(item.start)
-  const end = layoutYear(item.end)
-  return start < year + 1 && end >= year
-}
-
-function mobileBands(): Band[] {
-  const bands: Band[] = []
-  for (let year = timelineEndYear; year >= timelineStartYear; year -= 1) {
-    const older = year === timelineStartYear ? timelineStartYear : year - 1
-    const items = timeline
-      .filter((item) => mobileBandYear(item.id) === year)
-      .sort((left, right) => left.start - right.start || timelineIndex(left.id) - timelineIndex(right.id))
-    for (const item of items) {
-      if (!coversYear(item, year)) {
-        throw new Error(`Career item ${item.id} does not cover ${year}`)
-      }
-    }
-    bands.push({ newer: year, older, items })
-  }
-  return bands
-}
-
-function layoutMobile(baseHeight: number, minCardHeight: number, stackGap: number): TimelineLayout {
-  const stretches: Stretch[] = []
-  const bands = mobileBands()
-  for (const band of bands) {
-    if (band.items.length === 0 || band.newer === band.older) {
-      continue
-    }
-    const needed = band.items.length * minCardHeight + (band.items.length - 1) * stackGap
-    ensureSpan(band.newer, band.older, needed, baseHeight, stretches)
-  }
-  for (const item of timeline) {
-    ensureSpan(item.end, item.start, minCardHeight, baseHeight, stretches)
-  }
-
-  const cards: TimelineCardLayout[] = []
-  for (const band of bands) {
-    if (band.items.length === 0) {
-      continue
-    }
-    const top = stretchedY(band.newer, baseHeight, stretches)
-    band.items.forEach((item, stackIndex) => {
-      cards.push({
-        key: item.id,
-        id: item.id,
-        index: timelineIndex(item.id),
-        top: top + stackIndex * (minCardHeight + stackGap),
-        height: minCardHeight,
-        left: 0,
-        width: 0,
-        compact: false,
-      })
-    })
-  }
-
-  const spans = timeline.map((item) => {
-    const top = stretchedY(item.end, baseHeight, stretches)
-    const bottom = stretchedY(item.start, baseHeight, stretches)
-    return {
-      id: item.id,
-      top,
-      height: Math.max(minCardHeight, bottom - top),
-      left: 0,
-      width: 0,
-    }
-  })
-
-  const years = yearMarks(baseHeight, stretches)
-  const lastYear = years[years.length - 1]
-  const height = Math.max(
-    stretchedY(timelineStartYear, baseHeight, stretches),
-    ...cards.map((card) => card.top + card.height),
-    ...spans.map((span) => span.top + span.height),
-    lastYear?.top ?? 0,
-  )
-  return { height, years, cards, spans }
+  return { height, years, cards }
 }
 
 export function layoutTimeline(options: {
-  mobile: boolean
   areaWidth: number
   baseHeight: number
   minCardHeight: number
-  stackGap: number
 }): TimelineLayout {
-  if (options.mobile) {
-    const layout = layoutMobile(options.baseHeight, options.minCardHeight, options.stackGap)
-    return {
-      ...layout,
-      cards: layout.cards.map((card) => ({ ...card, width: options.areaWidth })),
-      spans: layout.spans.map((span) => ({
-        ...span,
-        width: options.areaWidth,
-        left: 10 + laneFor(span.id) * 12,
-      })),
-    }
-  }
   return layoutDesktop(options.areaWidth, options.baseHeight, options.minCardHeight)
 }
