@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { links, navItems } from '../content'
 import { scrollToHash } from '../scroll'
+import { AccentToggle } from './AccentToggle'
 import { MascotStill } from './Mascot'
 import { PaletteToggle } from './PaletteToggle'
 
@@ -75,7 +76,10 @@ export function Nav({ onPrev, onNext }: { onPrev: () => void; onNext: () => void
           </button>
         </div>
       </div>
-      <PaletteToggle />
+      <div className="review-row">
+        <PaletteToggle />
+        <AccentToggle />
+      </div>
     </header>
   )
 }

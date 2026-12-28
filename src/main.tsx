@@ -1,10 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { applyStoredAccents } from './pixelAccents'
 import { applyStoredPalette } from './theme'
 import './index.css'
 
 applyStoredPalette()
+applyStoredAccents()
 
 const root = document.getElementById('root')
 
