@@ -9,7 +9,7 @@
 .portrait-frame .portrait-interactive canvas {
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1 / 1;
   touch-action: pan-y;
   cursor: crosshair;
 }
@@ -58,5 +58,11 @@
 
   .portrait-controls button {
     min-height: 2.4rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .portrait-frame .portrait-interactive canvas {
+    aspect-ratio: 4 / 3;
   }
 }
