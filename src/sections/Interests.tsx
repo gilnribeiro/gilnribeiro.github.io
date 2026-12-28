@@ -1,3 +1,4 @@
+import { InterestAccent } from '../components/PixelMark'
 import { interests } from '../content'
 
 export function Interests() {
@@ -9,7 +10,10 @@ export function Interests() {
       </figure>
       <ul className="interest-list">
         {interests.map((interest) => (
-          <li key={interest.id}>{interest.title}</li>
+          <li key={interest.id}>
+            <InterestAccent id={interest.id} />
+            {interest.title}
+          </li>
         ))}
       </ul>
     </section>
