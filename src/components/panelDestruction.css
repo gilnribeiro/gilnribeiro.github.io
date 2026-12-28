@@ -22,3 +22,29 @@
     display: none;
   }
 }
+
+.panel-content-clone {
+  will-change: translate, rotate, opacity;
+  pointer-events: none !important;
+}
+
+.boss-result-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 85;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+html.cursor-defeated .cursor-layer {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .boss-result-layer,
+  .panel-content-clone {
+    display: none;
+  }
+}
