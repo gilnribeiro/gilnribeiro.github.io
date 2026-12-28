@@ -111,7 +111,7 @@ export const earlierWork: WorkItem[] = [
   },
 ]
 
-export type HighlightFigure = 'indicators' | 'quality' | 'loads' | 'rates'
+export type HighlightFigure = 'indicators' | 'quality' | 'loads' | 'rates' | 'history'
 
 export type WorkHighlight = {
   id: HighlightFigure
@@ -182,6 +182,17 @@ export const workHighlights: WorkHighlight[] = [
     ],
     tools: ['Python', 'Polars', 'SQL Server'],
     figure: 'rates',
+  },
+  {
+    id: 'history',
+    name: 'Historical reference tables',
+    summary: 'Track how reference data changes and recover its value on any date',
+    paragraphs: [
+      'I built and maintain the observatory’s historical reference pipelines, which preserve earlier versions of reference data and record every change.',
+      'This lets analyses use the classifications that applied at the time, even as reference data evolves.',
+    ],
+    tools: ['Python', 'Polars', 'Dagster', 'SQL Server'],
+    figure: 'history',
   },
 ]
 
