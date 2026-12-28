@@ -17,4 +17,6 @@ npm run build
 npm run preview
 ```
 
-The GitHub Pages workflow in `.github/workflows/pages.yml` is prepared and is not enabled from this working tree. Do not publish until that is approved.
+## Deployment
+
+The GitHub Pages workflow in `.github/workflows/pages.yml` builds and publishes the site from `dist/` whenever changes are pushed to `main`. It can also be run manually on `main`. In the repository settings, set **Pages → Source** to **GitHub Actions**. Merging into `main` publishes the portfolio and requires approval.
