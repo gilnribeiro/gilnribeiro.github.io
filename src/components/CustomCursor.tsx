@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { DASH_HIT_EVENT, followAllowed, type DashHitDetail } from '../mascotMode'
 import { readPalette, subscribePalette } from '../theme'
 
 function subscribePointer(onStoreChange: () => void): () => void {
@@ -46,13 +47,37 @@ export function CustomCursor() {
     let ringX = x
     let ringY = y
     let visible = false
+    let slideX = 0
+    let slideY = 0
+    let slideUntil = 0
 
     function draw() {
+      const now = performance.now()
+      let ox = 0
+      let oy = 0
+      if (now < slideUntil) {
+        const remain = (slideUntil - now) / 420
+        ox = slideX * remain
+        oy = slideY * remain
+      }
       ringX += (x - ringX) * 0.22
       ringY += (y - ringY) * 0.22
-      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`
-      dot.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      ring.style.transform = `translate3d(${ringX + ox}px, ${ringY + oy}px, 0)`
+      dot.style.transform = `translate3d(${x + ox}px, ${y + oy}px, 0)`
       frame = window.requestAnimationFrame(draw)
+    }
+
+    function onDashHit(event: Event) {
+      if (!followAllowed() || !document.documentElement.classList.contains('cursor-on')) {
+        return
+      }
+      const detail = (event as CustomEvent<DashHitDetail>).detail
+      if (!detail) {
+        return
+      }
+      slideX = detail.dx
+      slideY = detail.dy
+      slideUntil = performance.now() + 420
     }
 
     function onMove(event: PointerEvent) {
@@ -89,12 +114,14 @@ export function CustomCursor() {
     frame = window.requestAnimationFrame(draw)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerleave', onLeave)
+    window.addEventListener(DASH_HIT_EVENT, onDashHit)
     document.addEventListener('mouseleave', onLeave)
 
     return () => {
       window.cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerleave', onLeave)
+      window.removeEventListener(DASH_HIT_EVENT, onDashHit)
       document.removeEventListener('mouseleave', onLeave)
       document.documentElement.classList.remove('cursor-on')
     }
