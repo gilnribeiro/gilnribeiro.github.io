@@ -223,7 +223,7 @@ export const timeline: TimelineItem[] = [
     id: 'itc',
     when: 'February 2022 — present',
     title: 'Economics & Data Engineer Consultant',
-    place: 'International Trade Centre · Contractor',
+    place: 'International Trade Centre · Consultant',
     paragraphs: [
       'Lead engineer on the African Trade Observatory (ATO). Main architecture owner and developer for the platform.',
       'Data Engineer at the African Trade Observatory (ITC), designing and operating high‑performance Dagster asset pipelines over highly granular customs data, processed primarily with Polars and loaded to Microsoft SQL Server.',
