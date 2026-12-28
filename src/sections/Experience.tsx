@@ -34,7 +34,7 @@ function readLayout(areaWidth: number): TimelineLayout {
     mobile,
     areaWidth,
     baseHeight: (mobile ? 68 : 64) * rem,
-    minCardHeight: (mobile ? (areaWidth < 185 ? 8 : areaWidth < 240 ? 6.8 : 5.8) : areaWidth < 340 ? 8 : 6.2) * rem,
+    minCardHeight: (mobile ? (areaWidth < 185 ? 8 : areaWidth < 240 ? 6.8 : 5.8) : areaWidth < 340 ? 8 : areaWidth < 400 ? 7.6 : 7) * rem,
     stackGap: 0.4 * rem,
   })
 }
