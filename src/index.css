@@ -815,7 +815,10 @@ h1 {
   display: none;
 }
 
-.timeline-slot.is-compact .timeline-copy strong,
+.timeline-slot.is-compact .timeline-copy strong {
+  font-size: 0.86rem;
+}
+
 .timeline-slot.is-compact .timeline-copy .when {
   font-size: 0.68rem;
 }
@@ -900,7 +903,7 @@ h1 {
 }
 
 .timeline-slot.is-compact .timeline-copy .when {
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   word-break: normal;
 }
 
@@ -942,7 +945,7 @@ h1 {
 
 .timeline-copy strong {
   font-size: 0.78rem;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   hyphens: manual;
 }
 
@@ -954,7 +957,7 @@ h1 {
 }
 
 .timeline-slot:not(.is-compact) .timeline-copy strong {
-  font-size: 0.86rem;
+  font-size: 1rem;
 }
 
 .place,
@@ -1891,7 +1894,7 @@ body.diagram-popout-open {
   }
 
   .timeline-copy strong {
-    font-size: 0.86rem;
+    font-size: 1rem;
   }
 
   .sheet-layer {
