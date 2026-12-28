@@ -577,7 +577,7 @@ h1 {
   border-radius: 14px;
   background: var(--card);
   border: 1px solid var(--line);
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1 / 1;
 }
 
 .portrait-frame canvas,
@@ -829,6 +829,7 @@ h1 {
 
 .work-preview img {
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: top center;
@@ -1661,7 +1662,7 @@ body.diagram-popout-open {
   }
 
   .portrait-frame {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 4 / 3;
   }
 
   .rail {
