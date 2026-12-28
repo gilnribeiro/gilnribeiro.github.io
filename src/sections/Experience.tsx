@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { timeline, type TimelineItem } from '../content'
 import { layoutTimeline, type TimelineLayout } from '../timelineLayout'
+import './Experience.css'
 import { Certificates } from './Certificates'
 
 function monogram(place: string): string {
@@ -23,44 +24,65 @@ function monogram(place: string): string {
   return place.slice(0, 2).toUpperCase()
 }
 
+const PHONE_QUERY = '(max-width: 900px), (pointer: coarse) and (orientation: landscape) and (max-height: 600px)'
+
 function remPx(): number {
   return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 }
 
-function readLayout(areaWidth: number): TimelineLayout {
+function isPhone(): boolean {
+  return window.matchMedia(PHONE_QUERY).matches
+}
+
+function readLayout(areaWidth: number): TimelineLayout | null {
+  if (isPhone() || (areaWidth > 0 && areaWidth < 280)) {
+    return null
+  }
   const rem = remPx()
-  const mobile = !window.matchMedia('(min-width: 901px)').matches || (areaWidth > 0 && areaWidth < 280)
   return layoutTimeline({
-    mobile,
     areaWidth,
-    baseHeight: (mobile ? 68 : 64) * rem,
-    minCardHeight: (mobile ? (areaWidth < 185 ? 8 : areaWidth < 240 ? 6.8 : 5.8) : areaWidth < 340 ? 8 : areaWidth < 400 ? 7.6 : 7) * rem,
-    stackGap: 0.4 * rem,
+    baseHeight: 64 * rem,
+    minCardHeight: (areaWidth < 340 ? 8 : areaWidth < 400 ? 7.6 : 7) * rem,
   })
 }
 
+function overlapping(entry: TimelineItem): string[] {
+  return timeline
+    .filter((other) => other.id !== entry.id && other.start < entry.end && entry.start < other.end)
+    .map((other) => other.title)
+}
+
 export function Experience() {
-  const rolesRef = useRef<HTMLOListElement>(null)
+  const containerRef = useRef<HTMLParagraphElement>(null)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [layout, setLayout] = useState<TimelineLayout | null>(null)
+  const [stacked, setStacked] = useState(isPhone)
   const item = openIndex === null ? null : timeline[openIndex]
 
   useLayoutEffect(() => {
-    const roles = rolesRef.current
-    if (!roles) {
+    const node = containerRef.current
+    if (!node) {
       return
     }
-    const node = roles
 
     function update() {
-      const next = readLayout(node.clientWidth)
+      if (!node) {
+        return
+      }
+      // The desktop timeline reserves space for its year labels and rail.
+      const desktopRoles = node.parentElement?.querySelector<HTMLElement>('.timeline-roles')
+      const areaWidth = desktopRoles
+        ? desktopRoles.clientWidth
+        : node.clientWidth - (2.7 + 0.7 + 0.9) * remPx()
+      const next = readLayout(areaWidth)
       setLayout(next)
+      setStacked(next === null)
     }
 
     update()
     const observer = new ResizeObserver(update)
     observer.observe(node)
-    const media = window.matchMedia('(min-width: 901px)')
+    const media = window.matchMedia(PHONE_QUERY)
     media.addEventListener('change', update)
     return () => {
       observer.disconnect()
@@ -84,12 +106,38 @@ export function Experience() {
   return (
     <>
       <span id="experience" className="hash-anchor" />
-      <p className="panel-lead">
+      <p className="panel-lead" ref={containerRef}>
         Lead engineer on the African Trade Observatory at the International Trade Centre, and full-stack product work
         on Alfie.
       </p>
       <p className="timeline-span">2017 — present</p>
-      <div className={layout && layout.spans.length > 0 ? 'career-timeline is-stacked' : 'career-timeline'} style={layout ? { height: `${layout.height + 18}px` } : undefined}>
+      {stacked ? (
+        <div className="career-stack">
+          <ol className="career-stack-list">
+            {timeline.map((entry, index) => {
+              const overlaps = overlapping(entry)
+              return (
+                <li key={entry.id} className="timeline-slot" data-role={entry.id}>
+                  <button type="button" className="timeline-card" onClick={() => openItem(index)}>
+                    <span className="timeline-mark" aria-hidden="true">
+                      {monogram(entry.place)}
+                    </span>
+                    <span className="timeline-copy">
+                      <span className="when">{entry.when}</span>
+                      <strong>{entry.title}</strong>
+                      <span className="place">{entry.place}</span>
+                      {overlaps.length > 0 ? (
+                        <span className="career-stack-overlap">Overlaps with: {overlaps.join('; ')}</span>
+                      ) : null}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      ) : (
+      <div className="career-timeline" style={layout ? { height: `${layout.height + 18}px` } : undefined}>
         <div className="timeline-grid" aria-hidden="true">
           {layout?.years.map((mark) => (
             <span key={mark.year} className="timeline-grid-line" style={{ top: `${mark.top}px` }} />
@@ -105,21 +153,7 @@ export function Experience() {
         <div className="timeline-rail" aria-hidden="true">
           <span className="timeline-bar" />
         </div>
-        <div className="timeline-spans" aria-hidden="true">
-          {layout?.spans.map((span) => (
-            <span
-              key={span.id}
-              className="timeline-span-rail is-mobile"
-              data-role={span.id}
-              style={{
-                top: `${span.top}px`,
-                height: `${span.height}px`,
-                left: `${span.left}px`,
-              }}
-            />
-          ))}
-        </div>
-        <ol className="timeline-roles" ref={rolesRef} style={layout ? { height: `${layout.height}px` } : undefined}>
+        <ol className="timeline-roles" style={layout ? { height: `${layout.height}px` } : undefined}>
           {layout?.cards.map((card) => {
             const entry: TimelineItem | undefined = timeline[card.index]
             if (!entry) {
@@ -131,23 +165,20 @@ export function Experience() {
                 className={[
                   'timeline-slot',
                   card.compact ? 'is-compact' : '',
-                  card.spanHeight ? 'has-span' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
                 data-role={entry.id}
                 style={{
                   top: `${card.top}px`,
-                  height: `${card.spanHeight ?? card.height}px`,
+                  height: `${card.height}px`,
                   left: `${card.left}px`,
                   width: `${card.width}px`,
                 }}
               >
-                {card.spanHeight ? <span className="timeline-span-rail" aria-hidden="true" /> : null}
                 <button
                   type="button"
                   className="timeline-card"
-                  style={card.spanHeight ? { height: `${card.height}px` } : undefined}
                   onClick={() => openItem(card.index)}
                 >
                   <span className="timeline-mark" aria-hidden="true">
@@ -164,6 +195,7 @@ export function Experience() {
           })}
         </ol>
       </div>
+      )}
       <Certificates />
       {item ? (
         <Sheet
