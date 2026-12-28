@@ -926,70 +926,6 @@ h1 {
   font-size: 0.68rem;
 }
 
-.timeline-slot.has-span .timeline-card {
-  position: relative;
-  z-index: 1;
-  height: auto;
-}
-
-.timeline-spans {
-  display: none;
-}
-
-@media (min-width: 901px) {
-  .career-timeline.is-stacked .timeline-spans {
-    display: block;
-    position: absolute;
-    top: 0.55rem;
-    right: 0;
-    bottom: 0;
-    left: calc(2.7rem + 0.7rem + 0.9rem);
-    pointer-events: none;
-    z-index: 0;
-  }
-}
-
-.timeline-span-rail {
-  position: absolute;
-  top: 0.4rem;
-  bottom: 0.2rem;
-  left: 50%;
-  width: 3px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--role, var(--accent)) 78%, transparent);
-  pointer-events: none;
-}
-
-.timeline-span-rail.is-mobile {
-  top: auto;
-  bottom: auto;
-  z-index: 0;
-}
-
-.timeline-span-rail[data-role='alfie'] {
-  --role: var(--mix-amber);
-}
-
-.timeline-span-rail[data-role='itc'] {
-  --role: var(--mix-cyan);
-}
-
-.timeline-span-rail[data-role='fellow'] {
-  --role: var(--mix-lime);
-}
-
-.timeline-span-rail[data-role='inner-choice'] {
-  --role: var(--mix-magenta);
-}
-
-.timeline-span-rail[data-role='masters'] {
-  --role: var(--mix-violet);
-}
-
-.timeline-span-rail[data-role='bachelors'] {
-  --role: var(--mix-ice);
-}
 
 .timeline-slot.is-stepped {
   pointer-events: none;
@@ -1976,25 +1912,7 @@ body.diagram-popout-open {
     overflow: visible;
   }
 
-  .career-timeline {
-    grid-template-columns: 2.5rem 0.55rem 1fr;
-    min-height: 68rem;
-  }
 
-  .timeline-roles {
-    min-height: calc(68rem - 1.1rem);
-  }
-
-  .timeline-spans {
-    display: block;
-    position: absolute;
-    top: 0.55rem;
-    right: 0;
-    bottom: 0;
-    left: calc(2.5rem + 0.55rem + 0.9rem);
-    pointer-events: none;
-    z-index: 0;
-  }
 
   .timeline-copy strong {
     font-size: 1rem;
