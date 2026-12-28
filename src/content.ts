@@ -194,8 +194,12 @@ export type TimelineItem = {
   place: string
   paragraphs: string[]
   bullets?: string[]
-  summary: string
+  start: number
+  end: number
 }
+
+export const timelineStartYear = 2017
+export const timelineEndYear = 2026
 
 export const timeline: TimelineItem[] = [
   {
@@ -203,7 +207,6 @@ export const timeline: TimelineItem[] = [
     when: 'From 19 November 2026',
     title: 'Alfie',
     place: 'Full-stack product work',
-    summary: 'I built full-stack features, security, and deployment workflows for an AI guest host on WhatsApp.',
     paragraphs: [
       'I built features and infrastructure for Alfie, an AI guest host on WhatsApp for weddings and events, using FastAPI, PostgreSQL, React, TypeScript, and Supabase.',
     ],
@@ -213,13 +216,14 @@ export const timeline: TimelineItem[] = [
       'Strengthened CI with coverage gates and additional checks, and built staging and production deployment and rollback workflows.',
       'Worked on the virtual machines and hosting that run the product.',
     ],
+    start: 2026 + (10 + 18 / 30) / 12,
+    end: 2026 + (11 + 25 / 31) / 12,
   },
   {
     id: 'itc',
     when: 'February 2022 — present',
     title: 'Economics & Data Engineer Consultant',
     place: 'International Trade Centre · Contractor',
-    summary: 'Lead engineer on the African Trade Observatory. I design and operate high-performance data pipelines and created the ATO CI/CD.',
     paragraphs: [
       'Lead engineer on the African Trade Observatory (ATO). Main architecture owner and developer for the platform.',
       'Data Engineer at the African Trade Observatory (ITC), designing and operating high‑performance Dagster asset pipelines over highly granular customs data, processed primarily with Polars and loaded to Microsoft SQL Server.',
@@ -231,23 +235,25 @@ export const timeline: TimelineItem[] = [
       'Improved pipeline performance and reliability by sharing data across indicators and handling large datasets more efficiently.',
       'Led sessions with Portuguese-speaking partners to align definitions and delivery, including translation work.',
     ],
+    start: 2022 + 1 / 12,
+    end: 2026 + (11 + 25 / 31) / 12,
   },
   {
     id: 'fellow',
     when: 'October 2020 — December 2021',
     title: 'Data Science Fellow',
     place: 'NOVA SBE Data, Operations & Technology Knowledge Center',
-    summary: 'I built a reusable data analysis library for visualization, data curation, and modeling.',
     paragraphs: [
       'I built an exploratory data analysis project for the centre, covering data curation, visualization, and modeling. I packaged it as an installable library and shared it through GitHub to support the centre’s projects.',
     ],
+    start: 2020 + 9 / 12,
+    end: 2022,
   },
   {
     id: 'inner-choice',
     when: 'October 2020 — June 2021',
     title: 'Freelance Data Analyst',
     place: 'INNER CHOICE',
-    summary: 'I analysed survey data for several companies and for a programme with Olympic athletes and staff.',
     paragraphs: [
       'I analysed and visualised survey data with Python and Plotly to support INNER CHOICE’s human development and wellbeing programmes.',
     ],
@@ -255,28 +261,32 @@ export const timeline: TimelineItem[] = [
       'Prepared and analysed survey data for an intervention with several companies, and created Plotly visualizations of the results.',
       'Analysed survey data to help coordinate a performance psychology intervention for Olympic athletes and staff ahead of the Tokyo 2021 Games.',
     ],
+    start: 2020 + 9 / 12,
+    end: 2021 + 6 / 12,
   },
   {
     id: 'masters',
     when: 'September 2020 — January 2022',
     title: 'Master’s in Finance',
     place: 'Nova SBE · Major in Business Analytics',
-    summary: 'I analysed the Portuguese job market using data from nine online job platforms.',
     paragraphs: [
       'I built an analysis of the Portuguese job market from data collected across nine online job platforms. I combined the vacancies with official occupation and skills data, stored the results in MongoDB, and created Tableau visualizations covering skills, sectors, jobs, and locations. The project received a grade of 18/20.',
       'Relevant coursework included Machine Learning, Data Curation, Data Visualization, and Web and Cloud Computing.',
     ],
+    start: 2020 + 8 / 12,
+    end: 2022 + 1 / 12,
   },
   {
     id: 'bachelors',
     when: 'September 2017 — June 2020',
     title: 'Bachelor’s in Economics',
     place: 'Nova SBE',
-    summary: 'I built a foundation in econometrics, modeling, and optimization for working with economic data.',
     paragraphs: [
       'I studied economics at Nova SBE, building a foundation in econometrics, modeling, and optimization that informs my work with economic and trade data.',
       'Relevant coursework included Econometrics, Modeling & Optimization, Development Economics, and Introduction to Programming.',
     ],
+    start: 2017 + 8 / 12,
+    end: 2020 + 6 / 12,
   },
 ]
 
