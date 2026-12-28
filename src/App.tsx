@@ -57,7 +57,7 @@ export default function App() {
         <Panel id="pipelines" label="Pipelines">
           <Pipelines />
         </Panel>
-        <Panel id="elsewhere" label="Notes, interests, contact">
+        <Panel id="elsewhere" label="Interests and contact">
           <Elsewhere />
         </Panel>
       </main>

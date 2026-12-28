@@ -6,8 +6,7 @@ export function Platforms() {
   return (
     <>
       <p className="panel-lead">
-        Consultant economist and data engineer for the African Trade Observatory. I automate data work with Python,
-        Dagster, and AWS.
+        The main tools I use to build, run, and deliver data pipelines and products.
       </p>
       <dl className="platform-list">
         {platforms.map((platform) => {
