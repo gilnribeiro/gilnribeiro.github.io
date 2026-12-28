@@ -1,20 +1,21 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { emitDashHit, followAllowed, subscribeMotion } from '../mascotMode'
+import { emitDashHit, followAllowed, resetCursor, setBossCursor, subscribeMotion } from '../mascotMode'
+import { BossResults } from './bossResults'
+import { BossCombat, segmentDistance, type CombatHit } from './bossMinions'
 import { PanelDestruction } from './panelDestruction'
 import { mascotMarkup, paintMascot, type MascotPose } from './pixelMascot'
 import './panelDestruction.css'
 
 const SIZE = 24
 const ATTACK_SIZE = 27
-const BOSS_SIZE = 40
-const MINION_SIZE = 14
 const GRID = 16
 const CLICK_PAD = 8
-const CLICK_GAP_MS = 1200
-const ATTACK_CLICKS = 3
-const BOSS_CLICKS = 7
+const CLICK_GAP_MS = 2000
+const ATTACK_CLICKS = 2
+const BOSS_CLICKS = 3
 const ATTACK_IDLE_MS = 5500
-const BOSS_IDLE_MS = 8000
+const BOSS_IDLE_MS = 20000
+const BOSS_LIMIT_MS = 90000
 const READING =
   'p, li, dt, dd, h1, h2, h3, strong, em, figcaption, .label, .panel-lead, .facts, .identity, .lede, .career-timeline, .timeline-card, .timeline-year, .work-card, .work-cards, .work-preview, .portrait-frame, .interest-photo, .pipeline-node, .highlight-card, .highlight-list, .stage-figure, .stage-detail, .data-flow, .diagram-popout, .platform-row, .certificates, .site-nav, .brand, .palette-toggle, .accent-toggle, .sheet, button, a'
 const BLOCKING =
@@ -31,12 +32,23 @@ type Graph = {
   neighbors: Map<string, Point[]>
 }
 
-type Minion = {
-  x: number
-  y: number
-  facing: number
-  node: HTMLDivElement
-  svg: SVGSVGElement
+type DashPhase = 'none' | 'warning' | 'dashing'
+type FightResult = 'victory' | 'defeat' | 'draw' | 'escape'
+
+const BOSSES: Record<BossKind, {
+  name: string
+  health: number
+  dashInterval: number
+  dashDamage: number
+  shotInterval: number
+  shotDamage: number
+}> = {
+  hunter: { name: 'Hunter', health: 150, dashInterval: 2200, dashDamage: 20, shotInterval: 1100, shotDamage: 5 },
+  brood: { name: 'Brood', health: 120, dashInterval: 2800, dashDamage: 15, shotInterval: 1500, shotDamage: 4 },
+}
+
+function bossSize(): number {
+  return window.innerWidth < 1024 || window.innerHeight < 600 ? 96 : 120
 }
 
 export function MascotMark() {
@@ -367,33 +379,16 @@ function standOffNear(pointerX: number, pointerY: number, from: Point, rects: DO
   return nearestSafe({ x: pointerX - size / 2, y: pointerY - size / 2 }, rects, size)
 }
 
-function lineClear(from: Point, to: Point, rects: DOMRect[], size: number): boolean {
-  const dist = Math.hypot(to.x - from.x, to.y - from.y)
-  const steps = Math.max(1, Math.ceil(dist / 8))
-  for (let i = 1; i <= steps; i += 1) {
-    const t = i / steps
-    const x = from.x + (to.x - from.x) * t
-    const y = from.y + (to.y - from.y) * t
-    if (hitsReading(x, y, rects, size, 2)) {
-      return false
+function overlapArea(x: number, y: number, size: number, rects: DOMRect[]): number {
+  let area = 0
+  for (const rect of rects) {
+    const width = Math.min(x + size, rect.right) - Math.max(x, rect.left)
+    const height = Math.min(y + size, rect.bottom) - Math.max(y, rect.top)
+    if (width > 0 && height > 0) {
+      area += width * height
     }
   }
-  return true
-}
-
-function makeMinion(layer: HTMLDivElement): Minion {
-  const node = document.createElement('div')
-  node.className = 'mascot-minion'
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('class', 'mascot-mark')
-  svg.setAttribute('viewBox', '0 0 16 16')
-  svg.setAttribute('shape-rendering', 'crispEdges')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.setAttribute('focusable', 'false')
-  node.appendChild(svg)
-  layer.appendChild(node)
-  paintMascot(svg, 'minion', 0, 0)
-  return { x: 0, y: 0, facing: 1, node, svg }
+  return area
 }
 
 export function Mascot() {
@@ -402,6 +397,16 @@ export function Mascot() {
   const bodyRef = useRef<HTMLDivElement>(null)
   const sparkRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
+  const hudRef = useRef<HTMLDivElement>(null)
+  const barsRef = useRef<HTMLDivElement>(null)
+  const resultRef = useRef<HTMLDivElement>(null)
+  const bossNameRef = useRef<HTMLSpanElement>(null)
+  const bossValueRef = useRef<HTMLSpanElement>(null)
+  const mouseValueRef = useRef<HTMLSpanElement>(null)
+  const bossFillRef = useRef<HTMLDivElement>(null)
+  const mouseFillRef = useRef<HTMLDivElement>(null)
+  const liveRef = useRef<HTMLDivElement>(null)
+  const nextBossRef = useRef<BossKind>('hunter')
 
   useEffect(() => {
     if (!follow) {
@@ -411,9 +416,31 @@ export function Mascot() {
     const bodyNode = bodyRef.current
     const sparkNode = sparkRef.current
     const svgNode = svgRef.current
-    if (!layerNode || !bodyNode || !sparkNode || !svgNode) {
+    const hudNode = hudRef.current
+    const barsNode = barsRef.current
+    const resultNode = resultRef.current
+    const bossNameNode = bossNameRef.current
+    const bossValueNode = bossValueRef.current
+    const mouseValueNode = mouseValueRef.current
+    const bossFillNode = bossFillRef.current
+    const mouseFillNode = mouseFillRef.current
+    const liveNode = liveRef.current
+    if (
+      !layerNode || !bodyNode || !sparkNode || !svgNode || !hudNode || !barsNode ||
+      !resultNode || !bossNameNode || !bossValueNode || !mouseValueNode ||
+      !bossFillNode || !mouseFillNode || !liveNode
+    ) {
       return
     }
+    const hud: HTMLDivElement = hudNode
+    const bars: HTMLDivElement = barsNode
+    const resultBox: HTMLDivElement = resultNode
+    const bossName: HTMLSpanElement = bossNameNode
+    const bossValue: HTMLSpanElement = bossValueNode
+    const mouseValue: HTMLSpanElement = mouseValueNode
+    const bossFill: HTMLDivElement = bossFillNode
+    const mouseFill: HTMLDivElement = mouseFillNode
+    const live: HTMLDivElement = liveNode
     const layer: HTMLDivElement = layerNode
     const body: HTMLDivElement = bodyNode
     const spark: HTMLDivElement = sparkNode
@@ -449,20 +476,104 @@ export function Mascot() {
     let nextShotAt = 0
     let nextDashAt = 0
     let dashUntil = 0
-    let dashHit = false
+    let dashPhase: DashPhase = 'none'
+    let dashWarningUntil = 0
+    let dashTravel = 0
+    let dashRange = 405
     let dashDx = 0
     let dashDy = 0
     let nextSpawnAt = 0
     let nextChaseAt = 0
-    let minions: Minion[] = []
+    let bossHealth = 0
+    let mouseHealth = 100
+    let bossStartedAt = 0
+    let lastActivityAt = 0
+    let lastDamageClickAt = -Infinity
+    let protectedUntil = 0
+    let flashUntil = 0
+    let lastFlashAt = -Infinity
+    let graceUntil = 0
+    let resultUntil = 0
+    let pausedTotal = 0
+    let pauseStarted: number | null = null
+    let paintedPose: MascotPose | null = null
+    let paintedFrame = -1
+    let paintedEye = 0
+    let attackShot = false
+    let attackShotX = 0
+    let attackShotY = 0
     const destruction = new PanelDestruction(layer)
+    const combat = new BossCombat(layer)
+    const results = new BossResults()
+    let suppressNextClick = false
+
+    function combatTime(real = performance.now()): number {
+      return (pauseStarted ?? real) - pausedTotal
+    }
+
+    function renderHealth() {
+      if (!bossKind) {
+        return
+      }
+      const max = BOSSES[bossKind].health
+      bossHealth = Math.max(0, Math.min(max, bossHealth))
+      mouseHealth = Math.max(0, Math.min(100, mouseHealth))
+      bossName.textContent = BOSSES[bossKind].name
+      bossValue.textContent = `${bossHealth} / ${max}`
+      mouseValue.textContent = `${mouseHealth} / 100`
+      bossFill.style.transform = `scaleX(${bossHealth / max})`
+      mouseFill.style.transform = `scaleX(${mouseHealth / 100})`
+      hud.classList.toggle('is-low', mouseHealth <= 30)
+    }
+
+    function dismissResult() {
+      resultUntil = 0
+      results.clear()
+      if (mode !== 'boss') {
+        hud.hidden = true
+      }
+    }
+
+    function syncPause(real: number): boolean {
+      const overlay = overlayOpen()
+      const shouldPause = mode === 'boss' && (overlay || document.hidden)
+      if (shouldPause && pauseStarted === null) {
+        pauseStarted = real
+        dashPhase = 'none'
+        combat.setWarning(false)
+        combat.hide()
+        resetCursor()
+        hud.hidden = true
+      }
+      if (overlay && mode === 'boss' && layer.dataset.panelEffect !== 'idle') {
+        destruction.clear()
+      }
+      if (!shouldPause && pauseStarted !== null) {
+        const elapsed = Math.max(0, real - pauseStarted)
+        pausedTotal += elapsed
+        pauseStarted = null
+        destruction.shiftTime(elapsed)
+        graceUntil = combatTime(real) + 500
+        nextShotAt = Math.max(nextShotAt, graceUntil)
+        nextDashAt = Math.max(nextDashAt, graceUntil)
+        protectedUntil = Math.max(protectedUntil, graceUntil)
+        if (mode === 'boss') {
+          hud.hidden = false
+        }
+      }
+      return pauseStarted !== null
+    }
 
     function refreshRects(now: number) {
       if (now - rectsAt < 360) {
         return
       }
       rects = readingRects()
-      graph = buildGraph(rects, size)
+      if (mode === 'boss') {
+        combat.refreshColors()
+      } else {
+        graph = buildGraph(rects, size)
+      }
       rectsAt = now
     }
 
@@ -490,14 +601,28 @@ export function Mascot() {
     }
 
     function clearMinions() {
-      for (const minion of minions) {
-        minion.node.remove()
-      }
-      minions = []
+      combat.clear()
     }
 
     function resumeWalk() {
+      if (mode === 'boss') {
+        const center = clampPoint({ x: x + size / 2 - SIZE / 2, y: y + size / 2 - SIZE / 2 }, SIZE)
+        x = center.x
+        y = center.y
+        layer.classList.remove('is-angry')
+        resetCursor()
+        setBossCursor(false)
+      }
+      if (pauseStarted !== null) {
+        pausedTotal += Math.max(0, performance.now() - pauseStarted)
+        pauseStarted = null
+      }
       mode = 'walk'
+      dashPhase = 'none'
+      attackShot = false
+      body.style.opacity = ''
+      body.classList.remove('is-hit')
+      hud.hidden = true
       bossKind = null
       clickCount = 0
       fightUntil = 0
@@ -524,30 +649,18 @@ export function Mascot() {
       sparkUntil = now + 520
       sparkFrom = origin
       sparkTo = end
+      attackShot = Math.hypot(end.x - pointerX, end.y - pointerY) < 12
+      attackShotX = origin.x
+      attackShotY = origin.y
       spark.classList.add('is-live')
     }
 
     function spawnMinions(now: number) {
-      if (bossKind !== 'brood' || overlayOpen()) {
+      if (bossKind !== 'brood' || overlayOpen() || document.hidden) {
         return
       }
-      const want = 6 + Math.floor(Math.random() * 5)
-      while (minions.length < want) {
-        const minion = makeMinion(layer)
-        const spot = nearestSafe(
-          {
-            x: x + (Math.random() - 0.5) * 80,
-            y: y + (Math.random() - 0.5) * 80,
-          },
-          rects,
-          MINION_SIZE,
-        )
-        minion.x = spot.x
-        minion.y = spot.y
-        minions.push(minion)
-      }
-      nextSpawnAt = now + 1600
-      layer.dataset.minionCount = String(minions.length)
+      combat.spawn(now, x + size / 2, y + size / 2, size)
+      nextSpawnAt = now + 8000
     }
 
     function startAttack(now: number) {
@@ -568,68 +681,347 @@ export function Mascot() {
       setRoute(standOffNear(pointerX, pointerY, { x, y }, rects, size))
     }
 
-    function startBoss(now: number, kind: BossKind) {
+    function bossRestPoint(): Point {
+      const cx = x + size / 2
+      const cy = y + size / 2
+      const distance = Math.hypot(cx - pointerX, cy - pointerY)
+      const hudWidth = Math.min(480, window.innerWidth - 24)
+      const hudLeft = (window.innerWidth - hudWidth) / 2
+      const hudTop = window.innerHeight - 72
+
+      function coversHud(px: number, py: number): boolean {
+        return px + size > hudLeft && px < hudLeft + hudWidth && py + size > hudTop
+      }
+
+      if (distance >= 100 && distance <= 160 && !hitsReading(x, y, rects, size, 2) && !coversHud(x, y)) {
+        return { x, y }
+      }
+      const base = distance > 0 ? Math.atan2(cy - pointerY, cx - pointerX) : Math.PI
+      let best = clampPoint({ x, y }, size)
+      let bestScore = Number.POSITIVE_INFINITY
+      for (const radius of [130, 110, 150, 100, 160]) {
+        for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI]) {
+          const angle = base + turn
+          const point = clampPoint({
+            x: pointerX + Math.cos(angle) * radius - size / 2,
+            y: pointerY + Math.sin(angle) * radius - size / 2,
+          }, size)
+          const actual = Math.hypot(point.x + size / 2 - pointerX, point.y + size / 2 - pointerY)
+          const rangeError = actual < 100 ? 100 - actual : actual > 160 ? actual - 160 : 0
+          const score =
+            overlapArea(point.x, point.y, size, rects) / (size * size) * 300 +
+            Math.hypot(point.x - x, point.y - y) * 0.35 +
+            rangeError * 10 +
+            (coversHud(point.x, point.y) ? 1000 : 0)
+          if (score < bestScore) {
+            bestScore = score
+            best = point
+          }
+        }
+      }
+      return best
+    }
+
+    function startBoss(real: number, kind: BossKind) {
+      const now = combatTime(real)
+      const cx = x + size / 2
+      const cy = y + size / 2
       mode = 'boss'
       bossKind = kind
-      size = BOSS_SIZE
-      fightUntil = now + BOSS_IDLE_MS
-      nextShotAt = now + 240
-      nextDashAt = now + 360
-      nextChaseAt = now
+      size = bossSize()
+      const point = clampPoint({ x: cx - size / 2, y: cy - size / 2 }, size)
+      x = point.x
+      y = point.y
+      route = []
+      routeIndex = 0
+      target = { x, y }
+      fightUntil = 0
+      bossStartedAt = now
+      lastActivityAt = now
+      lastDamageClickAt = -Infinity
+      protectedUntil = 0
+      graceUntil = 0
+      flashUntil = 0
+      lastFlashAt = -Infinity
+      bossHealth = BOSSES[kind].health
+      mouseHealth = 100
+      nextShotAt = now + 1000
+      nextDashAt = now + 1000
+      nextSpawnAt = now + 1000
+      nextChaseAt = now + 1000
       dashUntil = 0
-      graph = buildGraph(rects, size)
+      dashPhase = 'none'
+      sparkUntil = 0
+      attackShot = false
+      clearMinions()
+      combat.refreshColors()
+      nextBossRef.current = kind === 'hunter' ? 'brood' : 'hunter'
       layer.classList.add('is-attack', 'is-angry', 'is-boss')
       layer.classList.toggle('is-brood', kind === 'brood')
       layer.dataset.mascotMode = 'boss'
       layer.dataset.bossKind = kind
-      if (kind === 'brood') {
+      layer.dataset.minionCount = '0'
+      resultUntil = 0
+      bars.hidden = false
+      resultBox.hidden = true
+      hud.hidden = false
+      results.clear()
+      setBossCursor(true)
+      renderHealth()
+      live.textContent = `${BOSSES[kind].name} boss fight started.`
+    }
+
+    function aimDash() {
+      const dx = pointerX - (x + size / 2)
+      const dy = pointerY - (y + size / 2)
+      const length = Math.hypot(dx, dy)
+      dashDx = length > 0 ? dx / length : facing
+      dashDy = length > 0 ? dy / length : 0
+    }
+
+    function damageMouse(now: number, kind: CombatHit | 'dash', dx: number, dy: number): boolean {
+      if (mode !== 'boss' || !bossKind || !pointerSeen || now < graceUntil) {
+        return false
+      }
+      if (kind !== 'minion' && now < protectedUntil) {
+        return false
+      }
+      const boss = BOSSES[bossKind]
+      let damage = 0
+      switch (kind) {
+        case 'dash':
+          damage = boss.dashDamage
+          break
+        case 'shot':
+          damage = boss.shotDamage
+          break
+        case 'minion':
+          damage = 2
+          break
+        default: {
+          const exhaustive: never = kind
+          return exhaustive
+        }
+      }
+      mouseHealth -= damage
+      if (kind !== 'minion') {
+        protectedUntil = now + (kind === 'dash' ? 900 : 350)
+      }
+      renderHealth()
+      if (mouseHealth <= 0) {
+        endFight(performance.now(), 'defeat')
+        return true
+      }
+      if (kind === 'dash' || kind === 'shot') {
+        emitDashHit(dx, dy, kind)
+      }
+      return true
+    }
+
+    function updateBoss(now: number, dt: number, frameMs: number) {
+      if (!bossKind) {
+        return
+      }
+      const boss = BOSSES[bossKind]
+      if (now - bossStartedAt >= BOSS_LIMIT_MS) {
+        endFight(performance.now(), 'draw')
+        return
+      }
+      if (now - lastActivityAt >= BOSS_IDLE_MS) {
+        endFight(performance.now(), 'escape')
+        return
+      }
+
+      switch (dashPhase) {
+        case 'none':
+          if (now >= nextDashAt) {
+            if (!pointerSeen) {
+              nextDashAt = now + 400
+            } else {
+              dashPhase = 'warning'
+              dashWarningUntil = now + 450
+              nextDashAt = now + boss.dashInterval
+              aimDash()
+            }
+          }
+          break
+        case 'warning':
+          if (!pointerSeen) {
+            dashPhase = 'none'
+          } else {
+            aimDash()
+            if (now >= dashWarningUntil) {
+              dashPhase = 'dashing'
+              const distance = Math.hypot(pointerX - (x + size / 2), pointerY - (y + size / 2))
+              dashRange = Math.max(405, distance + 40)
+              dashUntil = now + (dashRange / 900) * 1000
+              dashTravel = 0
+            }
+          }
+          break
+        case 'dashing':
+          break
+        default: {
+          const exhaustive: never = dashPhase
+          return exhaustive
+        }
+      }
+
+      if (now >= nextShotAt) {
+        nextShotAt = now + boss.shotInterval
+        if (pointerSeen) {
+          combat.fire(now, x + size / 2, y + size / 2, pointerX, pointerY)
+        }
+      }
+      if (bossKind === 'brood' && now >= nextSpawnAt) {
         spawnMinions(now)
-      } else {
-        clearMinions()
-        layer.dataset.minionCount = '0'
       }
-      unstick()
-      setRoute(standOffNear(pointerX, pointerY, { x, y }, rects, size))
-    }
 
-    function startDash(now: number) {
-      if (overlayOpen() || pointerOnControl || !pointerSeen) {
-        nextDashAt = now + 400
-        return
+      switch (dashPhase) {
+        case 'warning':
+          combat.setWarning(true, x + size / 2, y + size / 2, dashDx, dashDy)
+          break
+        case 'dashing': {
+          combat.setWarning(false)
+          const previousX = x + size / 2
+          const previousY = y + size / 2
+          const step = Math.min(900 * dt, dashRange - dashTravel)
+          const point = clampPoint({ x: x + dashDx * step, y: y + dashDy * step }, size)
+          dashTravel += Math.hypot(point.x - x, point.y - y)
+          const blocked = point.x === x && point.y === y && step > 0
+          x = point.x
+          y = point.y
+          if (dashDx !== 0) {
+            facing = dashDx < 0 ? -1 : 1
+          }
+          walkFrame = Math.floor(now / 180)
+          const reachable = clampPoint({ x: pointerX - size / 2, y: pointerY - size / 2 }, size)
+          const dashContact =
+            segmentDistance(reachable.x + size / 2, reachable.y + size / 2, previousX, previousY, x + size / 2, y + size / 2) < size / 2 + 10 ||
+            segmentDistance(pointerX, pointerY, previousX, previousY, x + size / 2, y + size / 2) < size / 2 + 10 ||
+            (pointerX >= x - 10 && pointerX <= x + size + 10 && pointerY >= y - 10 && pointerY <= y + size + 10)
+          if (dashContact && now < protectedUntil && now < dashUntil) {
+            // Keep contact briefly if a smaller hit just granted protection.
+            x = previousX - size / 2
+            y = previousY - size / 2
+          } else if (dashContact) {
+            dashPhase = 'none'
+            nextChaseAt = now + 350
+            damageMouse(now, 'dash', dashDx, dashDy)
+            if (mode !== 'boss') {
+              return
+            }
+          } else if (now >= dashUntil || dashTravel >= dashRange || blocked) {
+            dashPhase = 'none'
+            nextChaseAt = now
+          }
+          break
+        }
+        case 'none': {
+          combat.setWarning(false)
+          if (now >= nextChaseAt) {
+            target = bossRestPoint()
+            nextChaseAt = now + 360
+          }
+          const dx = target.x - x
+          const dy = target.y - y
+          const distance = Math.hypot(dx, dy)
+          if (distance >= 3) {
+            const speed = distance > 300 ? 420 : 180
+            const step = Math.min(distance, speed * dt)
+            x += (dx / distance) * step
+            y += (dy / distance) * step
+            facing = dx < 0 ? -1 : 1
+            walkFrame = Math.floor(now / 180)
+          }
+          break
+        }
+        default: {
+          const exhaustive: never = dashPhase
+          return exhaustive
+        }
       }
-      const goal = clampPoint(
-        {
-          x: pointerX - size / 2,
-          y: pointerY - size / 2,
-        },
-        size,
+
+      combat.update(
+        now,
+        dt,
+        frameMs,
+        pointerX,
+        pointerY,
+        (kind, dx, dy) => damageMouse(now, kind, dx, dy),
+        () => mode === 'boss',
       )
-      if (!lineClear({ x, y }, goal, rects, size)) {
-        setRoute(standOffNear(pointerX, pointerY, { x, y }, rects, size))
-        nextDashAt = now + 280
-        return
-      }
-      dashDx = goal.x - x
-      dashDy = goal.y - y
-      dashUntil = now + 420
-      dashHit = false
-      target = goal
-      route = [goal]
-      routeIndex = 0
     }
 
-    function endFight() {
-      const repairing = destruction.finishFight(performance.now(), { x: x + size / 2, y: y + size / 2 })
+    function endFight(now = performance.now(), result: FightResult = 'escape') {
+      const wasBoss = mode === 'boss'
+      const center = { x: x + size / 2, y: y + size / 2 }
+      const previousSize = size
+      const repairing = destruction.finishFight(now, center)
       resumeWalk()
       if (repairing) {
         mode = 'repair'
         sparkUntil = 0
         layer.classList.remove('is-angry')
         layer.dataset.mascotMode = 'repair'
+      } else if (wasBoss) {
+        unstick()
+      }
+      if (wasBoss) {
+        let label = ''
+        switch (result) {
+          case 'victory':
+            label = 'Victory'
+            combat.burst(center.x, center.y, previousSize)
+            break
+          case 'defeat':
+            label = 'Defeat'
+            break
+          case 'draw':
+            label = 'Draw'
+            break
+          case 'escape':
+            live.textContent = 'Boss fight ended.'
+            break
+          default: {
+            const exhaustive: never = result
+            return exhaustive
+          }
+        }
+        if (result === 'victory' || result === 'defeat') {
+          results.start(result, pointerX, pointerY, center.x, center.y)
+        }
+        if (label) {
+          resultUntil = now + (result === 'draw' ? 1500 : 1800)
+          bars.hidden = true
+          resultBox.hidden = false
+          resultBox.textContent = label
+          hud.hidden = overlayOpen()
+          live.textContent = `${label}. Boss fight ended.`
+        }
       }
     }
 
-    function onMascotClick(now: number) {
+    function onMascotClick(now: number, shift: boolean) {
+      if (mode === 'boss') {
+        const time = combatTime(now)
+        if (time - lastDamageClickAt < 100) {
+          return
+        }
+        lastDamageClickAt = time
+        bossHealth -= 10
+        renderHealth()
+        if (bossHealth <= 0) {
+          endFight(now, 'victory')
+          return
+        }
+        if (time - lastFlashAt >= 150) {
+          lastFlashAt = time
+          flashUntil = time + 100
+          body.classList.add('is-hit')
+        }
+        return
+      }
       if (mode === 'repair') {
         destruction.clear()
         resumeWalk()
@@ -640,15 +1032,8 @@ export function Mascot() {
       lastClickAt = now
       clickCount += 1
       layer.dataset.mascotClicks = String(clickCount)
-      if (mode === 'boss') {
-        fightUntil = now + BOSS_IDLE_MS
-        if (bossKind === 'hunter') {
-          startBoss(now, 'brood')
-        }
-        return
-      }
       if (clickCount >= BOSS_CLICKS) {
-        startBoss(now, 'hunter')
+        startBoss(now, shift ? 'brood' : nextBossRef.current)
         return
       }
       if (clickCount >= ATTACK_CLICKS) {
@@ -665,9 +1050,11 @@ export function Mascot() {
       }
     }
 
-    function draw(now: number) {
+    function draw(frameTime: number) {
       frame = 0
-      const dt = Math.min(0.05, (now - last) / 1000)
+      const now = Math.max(frameTime, performance.now())
+      const frameMs = Math.max(0, now - last)
+      const dt = Math.min(0.05, frameMs / 1000)
       last = now
 
       if (mode !== 'attack' && mode !== 'boss' && mode !== 'repair') {
@@ -686,20 +1073,48 @@ export function Mascot() {
         mode = 'idle'
         layer.dataset.mascotMode = 'idle'
         layer.classList.remove('is-angry', 'is-paused-fight')
-        paintMascot(svg, 'idle', 0, 0)
+        if (paintedPose !== 'idle' || paintedEye !== 0) {
+          paintMascot(svg, 'idle', 0, 0)
+          paintedPose = 'idle'
+          paintedFrame = 0
+          paintedEye = 0
+        }
         body.style.transform = `translate3d(${x}px, ${y}px, 0) scaleX(${facing})`
         body.dataset.pose = 'idle'
         layer.dataset.mascotX = String(Math.round(x))
         layer.dataset.mascotY = String(Math.round(y))
         layer.dataset.mascotSize = String(size)
-        if (now < sparkUntil) {
+        if (resultUntil > 0) {
+          if (now >= resultUntil) {
+            dismissResult()
+          } else {
+            hud.hidden = overlayOpen()
+          }
+        }
+        combat.render()
+        results.updatePointer(pointerX, pointerY)
+        if (overlayOpen()) {
+          results.clear()
+        } else {
+          results.render()
+        }
+        if ((now < sparkUntil || resultUntil > 0) && !document.hidden) {
           frame = window.requestAnimationFrame(draw)
         }
         return
       }
+      const bossPaused = syncPause(now)
       refreshRects(now)
 
-      const paused = overlayOpen()
+      const overlay = overlayOpen()
+      const paused = overlay || bossPaused
+      if (resultUntil > 0) {
+        if (now >= resultUntil) {
+          dismissResult()
+        } else {
+          hud.hidden = overlay
+        }
+      }
       if (paused && (destruction.repairing || layer.dataset.panelEffect !== 'idle')) {
         destruction.clear()
         if (mode === 'repair') {
@@ -708,42 +1123,26 @@ export function Mascot() {
       }
       layer.classList.toggle('is-paused-fight', paused && (mode === 'attack' || mode === 'boss'))
 
-      if ((mode === 'attack' || mode === 'boss') && now >= fightUntil) {
-        endFight()
+      if (mode === 'attack' && now >= fightUntil) {
+        endFight(now)
       }
 
-      if ((mode === 'attack' || mode === 'boss') && !paused) {
-        if (mode === 'attack' && now >= nextChaseAt) {
-          setRoute(standOffNear(pointerX, pointerY, { x, y }, rects, size))
-          nextChaseAt = now + 180
-        } else if (mode === 'boss' && now >= dashUntil && now >= nextDashAt) {
-          startDash(now)
-          nextDashAt = now + 900
-        } else if (mode === 'boss' && now >= dashUntil && now >= nextChaseAt) {
+      if (mode === 'attack' && !paused) {
+        if (now >= nextChaseAt) {
           setRoute(standOffNear(pointerX, pointerY, { x, y }, rects, size))
           nextChaseAt = now + 180
         }
         if (now >= nextShotAt && !pointerOnControl) {
           fireSpark(now)
-          nextShotAt = now + (mode === 'boss' ? 700 : 900)
+          nextShotAt = now + 900
         }
-        if (mode === 'boss' && bossKind === 'brood' && now >= nextSpawnAt) {
-          spawnMinions(now)
-        }
+      } else if (mode === 'boss' && !paused) {
+        updateBoss(combatTime(now), dt, frameMs)
       }
 
-      const dashing = mode === 'boss' && now < dashUntil && !dashHit
-      if (dashing && !paused) {
-        const goal = clampPoint({ x: pointerX - size / 2, y: pointerY - size / 2 }, size)
-        dashDx = goal.x - x
-        dashDy = goal.y - y
-        target = goal
-        route = [goal]
-        routeIndex = 0
-      }
       const moving = mode === 'attack' || mode === 'boss'
-      if (moving && !paused) {
-        const speed = dashing ? 340 : mode === 'boss' ? 140 : 110
+      if (mode === 'attack' && !paused) {
+        const speed = 110
         const waypoint = route[routeIndex] ?? target
         const dx = waypoint.x - x
         const dy = waypoint.y - y
@@ -761,8 +1160,6 @@ export function Mascot() {
             y = nextY
             facing = dx < 0 ? -1 : 1
             walkFrame = Math.floor(now / 180)
-          } else if (dashing) {
-            dashUntil = now
           } else if (routeIndex < route.length - 1) {
             routeIndex += 1
           } else {
@@ -774,58 +1171,17 @@ export function Mascot() {
         }
       }
 
-      if (dashing && !dashHit && !pointerOnControl) {
-        const hit = Math.hypot(pointerX - (x + size / 2), pointerY - (y + size / 2)) < size / 2 + 10
-        if (hit) {
-          dashHit = true
-          dashUntil = now
-          const length = Math.hypot(dashDx, dashDy) || 1
-          emitDashHit((dashDx / length) * 28, (dashDy / length) * 28)
-        }
-      }
-
-      if (!paused) {
-        for (const minion of minions) {
-          const goalX = pointerX - MINION_SIZE / 2
-          const goalY = pointerY - MINION_SIZE / 2
-          const dx = goalX - minion.x
-          const dy = goalY - minion.y
-          const dist = Math.hypot(dx, dy) || 1
-          const step = Math.min(dist, 78 * dt)
-          const nextX = minion.x + (dx / dist) * step
-          const nextY = minion.y + (dy / dist) * step
-          if (!hitsReading(nextX, nextY, rects, MINION_SIZE, 2)) {
-            minion.x = nextX
-            minion.y = nextY
-            minion.facing = dx < 0 ? -1 : 1
-          } else {
-            const slides = [
-              { x: minion.x + 12, y: minion.y },
-              { x: minion.x - 12, y: minion.y },
-              { x: minion.x, y: minion.y + 12 },
-              { x: minion.x, y: minion.y - 12 },
-            ]
-            for (const slide of slides) {
-              const point = clampPoint(slide, MINION_SIZE)
-              if (!hitsReading(point.x, point.y, rects, MINION_SIZE, 2)) {
-                minion.x = point.x
-                minion.y = point.y
-                break
-              }
-            }
-          }
-        }
-      }
-
       const lookX = mode === 'attack' || mode === 'boss' ? pointerX : target.x + size / 2
       eyeX += ((lookX >= x + size / 2 ? 1 : -1) - eyeX) * 0.2
 
-      const worker = destruction.update(
-        now,
-        mode === 'boss' ? bossKind : null,
-        { x: x + size / 2, y: y + size / 2 },
-        paused,
-      )
+      const worker = document.hidden && mode === 'boss' && !overlay
+        ? null
+        : destruction.update(
+            now,
+            mode === 'boss' ? bossKind : null,
+            { x: x + size / 2, y: y + size / 2 },
+            overlay,
+          )
       if (mode === 'repair') {
         if (worker) {
           const nextX = worker.x - size / 2
@@ -854,15 +1210,38 @@ export function Mascot() {
         pose = 'idle'
       }
 
-      paintMascot(svg, pose, walkFrame, eyeX)
+      const paintFrame = pose === 'walk' ? walkFrame % 2 : 0
+      const paintEye = Math.max(-1, Math.min(1, Math.round(eyeX)))
+      if (pose !== paintedPose || paintFrame !== paintedFrame || paintEye !== paintedEye) {
+        paintMascot(svg, pose, walkFrame, eyeX)
+        paintedPose = pose
+        paintedFrame = paintFrame
+        paintedEye = paintEye
+      }
       body.style.transform = `translate3d(${x}px, ${y}px, 0) scaleX(${facing})`
       body.dataset.pose = pose
+      const opacity = mode === 'boss' && hitsReading(x, y, rects, size, 0) ? '0.75' : ''
+      if (body.style.opacity !== opacity) {
+        body.style.opacity = opacity
+      }
+      if (flashUntil > 0 && combatTime(now) >= flashUntil) {
+        flashUntil = 0
+        body.classList.remove('is-hit')
+      }
       layer.dataset.mascotX = String(Math.round(x))
       layer.dataset.mascotY = String(Math.round(y))
       layer.dataset.mascotSize = String(size)
 
-      for (const minion of minions) {
-        minion.node.style.transform = `translate3d(${minion.x}px, ${minion.y}px, 0) scaleX(${minion.facing})`
+      if (bossPaused) {
+        combat.hide()
+      } else {
+        combat.render()
+      }
+      results.updatePointer(pointerX, pointerY)
+      if (overlay) {
+        results.clear()
+      } else {
+        results.render()
       }
 
       if (now < sparkUntil) {
@@ -871,6 +1250,16 @@ export function Mascot() {
         const sy = sparkFrom.y + (sparkTo.y - sparkFrom.y) * Math.min(1, t)
         spark.style.transform = `translate3d(${sx}px, ${sy}px, 0)`
         spark.style.opacity = String(t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25)
+        if (attackShot && mode === 'attack' && !paused) {
+          if (segmentDistance(pointerX, pointerY, attackShotX, attackShotY, sx, sy) <= 10) {
+            attackShot = false
+            if (!pointerOnControl) {
+              emitDashHit(sparkTo.x - sparkFrom.x, sparkTo.y - sparkFrom.y, 'shot')
+            }
+          }
+          attackShotX = sx
+          attackShotY = sy
+        }
       } else {
         spark.classList.remove('is-live')
         spark.style.opacity = '0'
@@ -888,6 +1277,9 @@ export function Mascot() {
       pointerSeen = true
       pointerX = event.clientX
       pointerY = event.clientY
+      if (mode === 'boss' && pauseStarted === null) {
+        lastActivityAt = combatTime()
+      }
       pointerOnControl = controlAt(event.target) instanceof HTMLElement
       layer.classList.toggle('is-angry', mode === 'attack' || mode === 'boss')
       layer.classList.toggle('is-paused', pointerOnControl)
@@ -904,20 +1296,62 @@ export function Mascot() {
     }
 
     function onDown(event: PointerEvent) {
-      if (event.pointerType !== 'mouse' || event.button !== 0) {
+      if (event.pointerType !== 'mouse') {
         return
       }
-      const pad = CLICK_PAD
+      const now = performance.now()
+      suppressNextClick = false
+      const bossPaused = syncPause(now)
+      if (mode === 'boss' && !bossPaused) {
+        lastActivityAt = combatTime(now)
+      }
+      if (event.button !== 0 || now < resultUntil || bossPaused || overlayOpen()) {
+        return
+      }
+      pointerSeen = true
+      pointerX = event.clientX
+      pointerY = event.clientY
+      pointerOnControl = controlAt(event.target) instanceof HTMLElement
+      const pad = mode === 'boss' ? 0 : CLICK_PAD
       const inside =
         event.clientX >= x - pad &&
         event.clientX <= x + size + pad &&
         event.clientY >= y - pad &&
         event.clientY <= y + size + pad
-      if (!inside || blockingAt(event.clientX, event.clientY)) {
+      const under = document.elementFromPoint(event.clientX, event.clientY)
+      const card = under?.closest('.timeline-card, .work-card, .highlight-card')
+      const cardClick = mode === 'boss' && Boolean(card) && !under?.closest('.sheet, .sheet-layer, .diagram-popout')
+      if (blockingAt(event.clientX, event.clientY) && !cardClick) {
         return
       }
-      onMascotClick(performance.now())
-      wake()
+      if (inside) {
+        onMascotClick(now, event.shiftKey)
+        if (cardClick) {
+          suppressNextClick = true
+        }
+      } else if (mode === 'boss') {
+        if (combat.removeMinionAt(event.clientX, event.clientY)) {
+          if (cardClick) {
+            suppressNextClick = true
+          }
+        } else {
+          destruction.clickContent(now, event.clientX, event.clientY)
+          if (cardClick) {
+            suppressNextClick = true
+          }
+        }
+      }
+      if (inside) {
+        wake()
+      }
+    }
+
+    function onClickCapture(event: MouseEvent) {
+      if (suppressNextClick && event.detail > 0) {
+        suppressNextClick = false
+        event.preventDefault()
+        event.stopPropagation()
+      }
     }
 
     function onKey(event: KeyboardEvent) {
@@ -925,13 +1359,16 @@ export function Mascot() {
         return
       }
       if (mode === 'attack' || mode === 'boss') {
-        endFight()
+        endFight(performance.now())
         wake()
-      } else if (mode === 'repair') {
-        destruction.clear()
-        resumeWalk()
-        unstick()
-        wake()
+      } else {
+        dismissResult()
+        if (mode === 'repair') {
+          destruction.clear()
+          resumeWalk()
+          unstick()
+          wake()
+        }
       }
     }
 
@@ -941,12 +1378,29 @@ export function Mascot() {
     }
 
     function onVisibilityChange() {
+      syncPause(performance.now())
       if (document.hidden) {
         window.cancelAnimationFrame(frame)
         frame = 0
       } else {
         wake()
       }
+    }
+
+    function onResize() {
+      if (mode !== 'boss') {
+        return
+      }
+      const cx = x + size / 2
+      const cy = y + size / 2
+      size = bossSize()
+      const point = clampPoint({ x: cx - size / 2, y: cy - size / 2 }, size)
+      x = point.x
+      y = point.y
+      target = { x, y }
+      nextChaseAt = 0
+      dashPhase = 'none'
+      combat.setWarning(false)
     }
 
     layer.classList.add('is-active')
@@ -964,7 +1418,9 @@ export function Mascot() {
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerleave', onLeave)
     window.addEventListener('pointerdown', onDown)
+    window.addEventListener('click', onClickCapture, true)
     window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onResize)
     document.addEventListener('mouseleave', onLeave)
     window.addEventListener('resize', onLayoutChange)
     window.addEventListener('scroll', onLayoutChange, true)
@@ -979,10 +1435,17 @@ export function Mascot() {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('click', onClickCapture, true)
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onResize)
       document.removeEventListener('mouseleave', onLeave)
       clearMinions()
+      combat.destroy()
+      results.destroy()
+      setBossCursor(false)
       destruction.destroy()
+      hud.hidden = true
+      resetCursor()
     }
   }, [follow])
 
@@ -991,11 +1454,37 @@ export function Mascot() {
   }
 
   return (
-    <div ref={layerRef} className="mascot-layer" aria-hidden="true">
-      <div ref={bodyRef} className="mascot-body">
-        <svg ref={svgRef} className="mascot-mark" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" focusable="false" />
+    <>
+      <div ref={layerRef} className="mascot-layer" aria-hidden="true">
+        <div ref={bodyRef} className="mascot-body">
+          <svg ref={svgRef} className="mascot-mark" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" focusable="false" />
+        </div>
+        <div ref={sparkRef} className="mascot-spark" />
       </div>
-      <div ref={sparkRef} className="mascot-spark" />
-    </div>
+      <div ref={hudRef} className="boss-hud" aria-hidden="true" hidden>
+        <div ref={barsRef} className="boss-hud-bars">
+          <div className="boss-hud-item boss-hud-enemy">
+            <div className="boss-hud-label">
+              <span ref={bossNameRef}>Hunter</span>
+              <span ref={bossValueRef} />
+            </div>
+            <div className="boss-hud-track">
+              <div ref={bossFillRef} className="boss-hud-fill" />
+            </div>
+          </div>
+          <div className="boss-hud-item boss-hud-mouse">
+            <div className="boss-hud-label">
+              <span>Mouse</span>
+              <span ref={mouseValueRef} />
+            </div>
+            <div className="boss-hud-track">
+              <div ref={mouseFillRef} className="boss-hud-fill" />
+            </div>
+          </div>
+        </div>
+        <div ref={resultRef} className="boss-hud-result" hidden />
+      </div>
+      <div ref={liveRef} className="boss-live" role="status" aria-live="polite" aria-atomic="true" />
+    </>
   )
 }
