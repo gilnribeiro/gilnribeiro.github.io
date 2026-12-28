@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { emitDashHit, followAllowed, resetCursor, setBossCursor, subscribeMotion } from '../mascotMode'
-import { BossResults } from './bossResults'
+import { BossResults, RESULT_DURATION } from './bossResults'
 import { BossCombat, segmentDistance, type CombatHit } from './bossMinions'
 import { PanelDestruction } from './panelDestruction'
 import { mascotMarkup, paintMascot, type MascotPose } from './pixelMascot'
@@ -992,7 +992,7 @@ export function Mascot() {
           results.start(result, pointerX, pointerY, center.x, center.y)
         }
         if (label) {
-          resultUntil = now + (result === 'draw' ? 1500 : 1800)
+          resultUntil = now + (result === 'victory' || result === 'defeat' ? RESULT_DURATION[result] : 1500)
           bars.hidden = true
           resultBox.hidden = false
           resultBox.textContent = label
