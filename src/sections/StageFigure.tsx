@@ -1,4 +1,5 @@
 import type { HighlightFigure } from '../content'
+import { DataFlowMap } from './DataFlowMap'
 
 function QualityFigure() {
   return (
@@ -85,16 +86,11 @@ function IndicatorsGraph({ wide }: { wide?: boolean }) {
   )
 }
 
-function IndicatorsFigure({ onExpand }: { onExpand?: () => void }) {
+function IndicatorsFigure() {
   return (
     <figure className="stage-figure">
       <p className="label">Indicator path</p>
       <IndicatorsGraph />
-      {onExpand ? (
-        <button type="button" className="diagram-expand" onClick={onExpand}>
-          Expand diagram
-        </button>
-      ) : null}
       <p className="label">Published dependency</p>
       <div className="figure-deps">
         <span className="figure-chip">Trader Type</span>
@@ -145,21 +141,15 @@ function RatesFigure() {
 }
 
 export function IndicatorsDiagram({ wide }: { wide?: boolean }) {
-  return <IndicatorsGraph wide={wide} />
+  return <DataFlowMap wide={wide} />
 }
 
-export function StageFigure({
-  figure,
-  onExpand,
-}: {
-  figure: HighlightFigure
-  onExpand?: () => void
-}) {
+function ReferenceFigure({ figure }: { figure: HighlightFigure }) {
   switch (figure) {
     case 'quality':
       return <QualityFigure />
     case 'indicators':
-      return <IndicatorsFigure onExpand={onExpand} />
+      return <IndicatorsFigure />
     case 'loads':
       return <LoadsFigure />
     case 'rates':
@@ -169,4 +159,27 @@ export function StageFigure({
       return exhaustive
     }
   }
+}
+
+export function StageFigure({
+  figure,
+  onExpand,
+}: {
+  figure: HighlightFigure
+  onExpand?: () => void
+}) {
+  return (
+    <div className="stage-figure">
+      <DataFlowMap />
+      {onExpand ? (
+        <button type="button" className="diagram-expand" onClick={onExpand}>
+          Expand diagram
+        </button>
+      ) : null}
+      <details className="pipeline-reference">
+        <summary>Pipeline reference details</summary>
+        <ReferenceFigure figure={figure} />
+      </details>
+    </div>
+  )
 }
