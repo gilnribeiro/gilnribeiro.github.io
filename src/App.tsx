@@ -24,14 +24,25 @@ export default function App() {
 
   function shift(direction: -1 | 1) {
     const rail = railRef.current
-    const panel = rail?.querySelector('.panel')
-    if (!rail || !(panel instanceof HTMLElement)) {
+    if (!rail) {
+      return
+    }
+    const start = rail.getBoundingClientRect().left + rail.clientLeft
+    const max = rail.scrollWidth - rail.clientWidth
+    const positions = Array.from(rail.querySelectorAll<HTMLElement>(':scope > .panel'), (panel) =>
+      Math.max(0, Math.min(max, rail.scrollLeft + panel.getBoundingClientRect().left - start)),
+    )
+    const current = rail.scrollLeft
+    const target =
+      direction === 1
+        ? positions.find((position) => position > current + 2)
+        : positions.findLast((position) => position < current - 2)
+    if (target === undefined) {
       return
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const gap = 16
-    rail.scrollBy({
-      left: direction * (panel.offsetWidth + gap),
+    rail.scrollTo({
+      left: target,
       behavior: reduce ? 'auto' : 'smooth',
     })
   }

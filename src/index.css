@@ -447,6 +447,12 @@ html.cursor-on * {
   --secondary: var(--mix-magenta);
 }
 
+@media (min-width: 901px) {
+  #career {
+    flex-basis: min(calc((100vw - 4rem) / 3 * 1.35), 100%);
+  }
+}
+
 .panel[data-accent='career'],
 .site-nav a[data-accent='career'] {
   --accent: var(--mix-magenta);
