@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { applyStoredAccents } from './pixelAccents'
 import { applyStoredPalette } from './theme'
+import './fonts.css'
 import './index.css'
 
 applyStoredPalette()
