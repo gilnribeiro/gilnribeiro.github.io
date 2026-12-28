@@ -1,6 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { emitDashHit, followAllowed, subscribeMotion } from '../mascotMode'
+import { PanelDestruction } from './panelDestruction'
 import { mascotMarkup, paintMascot, type MascotPose } from './pixelMascot'
+import './panelDestruction.css'
 
 const SIZE = 24
 const ATTACK_SIZE = 27
@@ -20,7 +22,7 @@ const BLOCKING =
 
 type Point = { x: number; y: number }
 
-type Mode = 'walk' | 'idle' | 'seek' | 'shoot' | 'attack' | 'boss'
+type Mode = 'walk' | 'idle' | 'seek' | 'shoot' | 'attack' | 'boss' | 'repair'
 
 type BossKind = 'hunter' | 'brood'
 
@@ -468,6 +470,7 @@ export function Mascot() {
     let nextSpawnAt = 0
     let nextChaseAt = 0
     let minions: Minion[] = []
+    const destruction = new PanelDestruction(layer)
 
     function refreshRects(now: number) {
       if (now - rectsAt < 360) {
@@ -701,10 +704,22 @@ export function Mascot() {
     }
 
     function endFight(now: number) {
+      const repairing = destruction.finishFight(now, { x: x + size / 2, y: y + size / 2 })
       resumeWalk(now, 7000 + Math.random() * 3000)
+      if (repairing) {
+        mode = 'repair'
+        angry = false
+        sparkUntil = 0
+        layer.classList.remove('is-angry')
+        layer.dataset.mascotMode = 'repair'
+      }
     }
 
     function onMascotClick(now: number) {
+      if (mode === 'repair') {
+        destruction.clear()
+        resumeWalk(now, 7000)
+      }
       if (now - lastClickAt > CLICK_GAP_MS) {
         clickCount = 0
       }
@@ -733,6 +748,12 @@ export function Mascot() {
       refreshRects(now)
 
       const paused = overlayOpen()
+      if (paused && (destruction.repairing || layer.dataset.panelEffect !== 'idle')) {
+        destruction.clear()
+        if (mode === 'repair') {
+          resumeWalk(now, 7000)
+        }
+      }
       layer.classList.toggle('is-paused-fight', paused && (mode === 'attack' || mode === 'boss'))
 
       if ((mode === 'attack' || mode === 'boss') && now >= fightUntil) {
@@ -888,8 +909,32 @@ export function Mascot() {
       const lookX = mode === 'seek' || mode === 'shoot' || mode === 'attack' || mode === 'boss' ? pointerX : target.x + size / 2
       eyeX += ((lookX >= x + size / 2 ? 1 : -1) - eyeX) * 0.2
 
+      const worker = destruction.update(
+        now,
+        mode === 'boss' ? bossKind : null,
+        { x: x + size / 2, y: y + size / 2 },
+        paused,
+      )
+      if (mode === 'repair') {
+        if (worker) {
+          const nextX = worker.x - size / 2
+          const nextY = worker.y - size + 2
+          if (Math.abs(nextX - x) > 0.5) {
+            facing = nextX < x ? -1 : 1
+          }
+          x = nextX
+          y = nextY
+          walkFrame = Math.floor(now / 180)
+        } else {
+          resumeWalk(now, 7000)
+          unstick()
+        }
+      }
+
       if (mode === 'boss') {
         pose = bossKind === 'brood' ? 'brood' : 'boss'
+      } else if (mode === 'repair') {
+        pose = 'walk'
       } else if (mode === 'attack') {
         pose = 'attack'
       } else if (angry) {
@@ -985,6 +1030,10 @@ export function Mascot() {
       }
       if (mode === 'attack' || mode === 'boss') {
         endFight(performance.now())
+      } else if (mode === 'repair') {
+        destruction.clear()
+        resumeWalk(performance.now(), 7000)
+        unstick()
       }
     }
 
@@ -1015,6 +1064,7 @@ export function Mascot() {
       window.removeEventListener('keydown', onKey)
       document.removeEventListener('mouseleave', onLeave)
       clearMinions()
+      destruction.destroy()
     }
   }, [follow])
 
