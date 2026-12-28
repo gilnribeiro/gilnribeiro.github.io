@@ -1,0 +1,62 @@
+.portrait-frame:has(.portrait-interactive) {
+  aspect-ratio: auto;
+}
+
+.portrait-interactive {
+  width: 100%;
+}
+
+.portrait-frame .portrait-interactive canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.portrait-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+}
+
+.portrait-controls button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  padding: 0.28rem 0.6rem;
+  cursor: pointer;
+}
+
+.portrait-controls button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.portrait-hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .portrait-hint-mouse {
+    display: none;
+  }
+
+  .portrait-hint-touch {
+    display: inline;
+  }
+
+  .portrait-controls button {
+    min-height: 2.4rem;
+  }
+}
