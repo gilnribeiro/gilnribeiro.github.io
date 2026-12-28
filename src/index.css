@@ -261,10 +261,28 @@ html.cursor-on * {
   will-change: transform;
 }
 
-.mascot-layer.is-angry .mascot-body {
+.mascot-layer.is-angry .mascot-body,
+.mascot-layer.is-attack .mascot-body {
   width: 1.7rem;
   height: 1.7rem;
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--mix-magenta) 70%, transparent));
+}
+
+.mascot-layer.is-boss .mascot-body {
+  width: 2.5rem;
+  height: 2.5rem;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--mix-magenta) 75%, transparent));
+}
+
+.mascot-minion {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.9rem;
+  height: 0.9rem;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--mix-cyan) 50%, transparent));
+  will-change: transform;
 }
 
 .mascot-spark {
