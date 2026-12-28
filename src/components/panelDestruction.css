@@ -1,0 +1,24 @@
+.panel-destruction-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.panel.panel-pixel-broken {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.panel.panel-pixel-broken .panel-head {
+  border-bottom-color: color-mix(in srgb, var(--secondary) 65%, transparent);
+  border-bottom-style: dashed;
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .panel-destruction-layer {
+    display: none;
+  }
+}
