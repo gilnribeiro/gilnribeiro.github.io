@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { PipelineAccent } from '../components/PixelMark'
 import { workHighlights, type HighlightFigure } from '../content'
+import { DataFlowMap } from './DataFlowMap'
 import { IndicatorsDiagram, StageFigure } from './StageFigure'
 
 function highlightById(id: HighlightFigure) {
@@ -221,6 +222,7 @@ export function Pipelines() {
           <p key={paragraph}>{paragraph}</p>
         ))}
         <StageFigure
+          key={highlight.id}
           figure={highlight.figure}
           onExpand={highlight.figure === 'indicators' ? () => setDiagramOpen(true) : undefined}
         />
@@ -261,6 +263,9 @@ export function Pipelines() {
           </li>
         ))}
       </ol>
+      <div className="stage-figure">
+        <DataFlowMap />
+      </div>
     </>
   )
 }
