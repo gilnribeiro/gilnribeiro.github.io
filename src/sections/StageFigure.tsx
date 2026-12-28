@@ -1,5 +1,6 @@
 import type { HighlightFigure } from '../content'
-import { DataFlowMap } from './DataFlowMap'
+import { SectionFlow } from './SectionFlows'
+import './DataFlowMap.css'
 
 function QualityFigure() {
   return (
@@ -141,7 +142,7 @@ function RatesFigure() {
 }
 
 export function IndicatorsDiagram({ wide }: { wide?: boolean }) {
-  return <DataFlowMap wide={wide} />
+  return <SectionFlow figure="indicators" wide={wide} />
 }
 
 function ReferenceFigure({ figure }: { figure: HighlightFigure }) {
@@ -154,6 +155,19 @@ function ReferenceFigure({ figure }: { figure: HighlightFigure }) {
       return <LoadsFigure />
     case 'rates':
       return <RatesFigure />
+    case 'history':
+      return (
+        <figure className="stage-figure">
+          <p className="label">Historical reference path</p>
+          <ol className="figure-flow">
+            <li>Receive a dated reference snapshot</li>
+            <li>Compare it with the versions valid at that time</li>
+            <li>Preserve previous versions and record changes</li>
+            <li>Retrieve the reference data valid on a given date</li>
+          </ol>
+          <p>Validity dates are inclusive. When a value changes, the previous version ends the day before the new version begins.</p>
+        </figure>
+      )
     default: {
       const exhaustive: never = figure
       return exhaustive
@@ -170,7 +184,7 @@ export function StageFigure({
 }) {
   return (
     <div className="stage-figure">
-      <DataFlowMap />
+      <SectionFlow figure={figure} />
       {onExpand ? (
         <button type="button" className="diagram-expand" onClick={onExpand}>
           Expand diagram

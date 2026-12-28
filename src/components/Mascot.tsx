@@ -17,7 +17,7 @@ const ATTACK_IDLE_MS = 5500
 const BOSS_IDLE_MS = 20000
 const BOSS_LIMIT_MS = 90000
 const READING =
-  'p, li, dt, dd, h1, h2, h3, strong, em, figcaption, .label, .panel-lead, .facts, .identity, .lede, .career-timeline, .timeline-card, .timeline-year, .work-card, .work-cards, .work-preview, .portrait-frame, .interest-photo, .pipeline-node, .highlight-card, .highlight-list, .stage-figure, .stage-detail, .data-flow, .diagram-popout, .platform-row, .certificates, .site-nav, .brand, .palette-toggle, .accent-toggle, .sheet, button, a'
+  'p, li, dt, dd, h1, h2, h3, strong, em, figcaption, .label, .panel-lead, .facts, .identity, .lede, .career-timeline, .timeline-card, .timeline-year, .work-card, .work-cards, .work-preview, .portrait-frame, .interest-photo, .pipeline-node, .highlight-card, .highlight-list, .stage-figure, .stage-detail, .flow-player, .diagram-popout, .platform-row, .certificates, .site-nav, .brand, .palette-toggle, .accent-toggle, .sheet, button, a'
 const BLOCKING =
   'a, button, [role="button"], input, textarea, select, label, .sheet, .sheet-layer, .diagram-popout, .timeline-card, .work-card, .highlight-card, .site-nav, .nav-toggle, .skip-link, .palette-toggle, .accent-toggle, .rail-controls'
 
