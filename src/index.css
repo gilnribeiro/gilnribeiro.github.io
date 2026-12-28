@@ -1356,6 +1356,182 @@ h1 {
   margin: 0.55rem 0 0;
 }
 
+.highlight-list {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.highlight-card {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2.1rem 1fr;
+  gap: 0.55rem;
+  align-items: start;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.highlight-card:hover,
+.highlight-card:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+
+.highlight-index {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.highlight-copy {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.highlight-copy em {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.indicator-graph {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.indicator-graph-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.indicator-graph-join {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  color: var(--muted);
+}
+
+.diagram-expand {
+  margin-top: 0.55rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.diagram-expand:hover,
+.diagram-expand:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+
+.diagram-popout {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 0.7rem;
+}
+
+.diagram-popout-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(7, 8, 13, 0.55);
+  backdrop-filter: blur(10px);
+}
+
+.diagram-popout-reduce .diagram-popout-backdrop {
+  backdrop-filter: none;
+}
+
+.diagram-popout-panel {
+  position: relative;
+  z-index: 1;
+  width: min(52rem, calc(100vw - 1.4rem));
+  max-width: calc(100vw - 1.4rem);
+  max-height: min(84dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--glow);
+  overflow: hidden;
+}
+
+.diagram-popout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.diagram-popout-bar h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.diagram-popout-bar button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.diagram-popout-scroll {
+  margin-top: 0.75rem;
+  overflow: auto;
+  min-height: 0;
+}
+
+.indicator-graph.is-wide {
+  min-width: min(28rem, 100%);
+}
+
+.indicator-graph.is-wide .indicator-graph-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .diagram-popout-bar {
+    align-items: flex-start;
+  }
+
+  .indicator-graph.is-wide {
+    min-width: 22rem;
+  }
+}
+
+body.diagram-popout-open {
+  overflow: hidden;
+}
+
 .stack-block + .stack-block {
   margin-top: 1.3rem;
   padding-top: 1rem;

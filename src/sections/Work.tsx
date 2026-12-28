@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
-import { earlierWork, pipelines, recentWork, type WorkItem } from '../content'
+import { earlierWork, rateFlow, recentWork, type WorkItem } from '../content'
 
 function WorkPreview({ item }: { item: WorkItem }) {
   switch (item.id) {
@@ -21,23 +21,21 @@ function WorkPreview({ item }: { item: WorkItem }) {
           <figcaption>Public page · textalfie.com</figcaption>
         </figure>
       )
-    case 'exchange-rates': {
-      const rates = pipelines.find((pipeline) => pipeline.id === 'rates')
+    case 'exchange-rates':
       return (
         <div className="work-preview work-preview-card">
           <p className="label">No public site</p>
           <ol>
-            {(rates?.stages ?? []).map((stage) => (
-              <li key={stage.id}>
-                <strong>{stage.name}</strong>
-                <span>{stage.summary}</span>
+            {rateFlow.map((step) => (
+              <li key={step.id}>
+                <strong>{step.name}</strong>
+                <span>{step.summary}</span>
               </li>
             ))}
           </ol>
           <p className="tool-line">{item.tools.join(' · ')}</p>
         </div>
       )
-    }
     case 'border-monitoring':
       return (
         <div className="work-preview work-preview-card">
@@ -77,7 +75,7 @@ export function Work() {
 
   return (
     <>
-      <p className="panel-lead">Observatory data work, then recent product engineering, then earlier student projects.</p>
+      <p className="panel-lead">Observatory data work, then full-stack product work, then earlier student projects.</p>
       <ol className="work-cards">
         {recentWork.map((entry, index) => (
           <li key={entry.id}>
