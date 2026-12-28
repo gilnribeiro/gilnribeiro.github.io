@@ -19,3 +19,17 @@ export function followAllowed(): boolean {
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
 }
+
+export const DASH_HIT_EVENT = 'mascot-dash-hit'
+
+export type DashHitDetail = {
+  dx: number
+  dy: number
+}
+
+export function emitDashHit(dx: number, dy: number): void {
+  if (!followAllowed()) {
+    return
+  }
+  window.dispatchEvent(new CustomEvent<DashHitDetail>(DASH_HIT_EVENT, { detail: { dx, dy } }))
+}
