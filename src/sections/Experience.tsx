@@ -8,7 +8,7 @@ function monogram(place: string): string {
   if (place.includes('International Trade Centre')) {
     return 'ITC'
   }
-  if (place.includes('Contribution')) {
+  if (place.includes('Full-stack')) {
     return 'AL'
   }
   if (place.includes('INNER CHOICE')) {
@@ -84,7 +84,9 @@ export function Experience() {
   return (
     <>
       <span id="experience" className="hash-anchor" />
-      <p className="panel-lead">Contractor work at the International Trade Centre, and contribution work on Alfie.</p>
+      <p className="panel-lead">
+        Consultant work at the International Trade Centre, and full-stack product work on Alfie.
+      </p>
       <p className="timeline-span">2017 — present</p>
       <div className="career-timeline" style={layout ? { height: `${layout.height + 18}px` } : undefined}>
         <div className="timeline-grid" aria-hidden="true">

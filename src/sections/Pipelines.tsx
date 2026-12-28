@@ -1,115 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { PipelineAccent } from '../components/PixelMark'
-import { pipelines, type Pipeline, type PipelineId } from '../content'
-import { StageFigure } from './StageFigure'
+import { workHighlights, type HighlightFigure } from '../content'
+import { IndicatorsDiagram, StageFigure } from './StageFigure'
 
-function pipelineById(id: PipelineId): Pipeline {
-  const pipeline = pipelines.find((item) => item.id === id)
-  if (!pipeline) {
-    throw new Error(`Unknown pipeline: ${id}`)
+function highlightById(id: HighlightFigure) {
+  const highlight = workHighlights.find((item) => item.id === id)
+  if (!highlight) {
+    throw new Error(`Unknown highlight: ${id}`)
   }
-  return pipeline
-}
-
-function PipelineDiagram({
-  pipeline,
-  activeId,
-  litId,
-  onHighlight,
-  onOpen,
-}: {
-  pipeline: Pipeline
-  activeId: string
-  litId: string
-  onHighlight: (id: string) => void
-  onOpen: (id: string) => void
-}) {
-  function onKeyDown(event: KeyboardEvent<HTMLOListElement>) {
-    const focused = event.target
-    const focusedId =
-      focused instanceof HTMLElement && focused.id.startsWith(`stage-${pipeline.id}-`)
-        ? focused.id.slice(`stage-${pipeline.id}-`.length)
-        : activeId
-    const current = pipeline.stages.findIndex((stage) => stage.id === focusedId)
-    if (current < 0) {
-      return
-    }
-    let next = current
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        next = (current + 1) % pipeline.stages.length
-        break
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        next = (current - 1 + pipeline.stages.length) % pipeline.stages.length
-        break
-      case 'Home':
-        next = 0
-        break
-      case 'End':
-        next = pipeline.stages.length - 1
-        break
-      case 'Enter':
-      case ' ':
-        return
-      default:
-        return
-    }
-    event.preventDefault()
-    const stage = pipeline.stages[next]
-    if (!stage) {
-      return
-    }
-    onHighlight(stage.id)
-    window.requestAnimationFrame(() => {
-      const button = document.getElementById(`stage-${pipeline.id}-${stage.id}`)
-      button?.focus()
-    })
-  }
-
-  return (
-    <ol className="pipeline-diagram" aria-label={`${pipeline.name} stages`} onKeyDown={onKeyDown}>
-      {pipeline.stages.map((stage, index) => {
-        const active = stage.id === activeId
-        const lit = stage.id === litId
-        const showRefs = pipeline.id === 'observatory' && (stage.id === 'harmonize' || stage.id === 'indicators')
-        return (
-          <li key={stage.id} className={active ? 'pipeline-step is-active' : 'pipeline-step'}>
-            <span className="pipeline-spine" aria-hidden="true">
-              <span className={active ? 'pipeline-dot is-active' : 'pipeline-dot'}>
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              {index < pipeline.stages.length - 1 ? <span className="pipeline-link" /> : null}
-              <PipelineAccent />
-            </span>
-            <div className="pipeline-node-wrap">
-              {showRefs ? <p className="pipeline-side">Reference tables</p> : null}
-              <button
-                type="button"
-                id={`stage-${pipeline.id}-${stage.id}`}
-                className={['pipeline-node', active ? 'is-active' : '', lit ? 'is-lit' : ''].filter(Boolean).join(' ')}
-                aria-pressed={active}
-                onClick={() => onOpen(stage.id)}
-              >
-                <strong>{stage.name}</strong>
-                <em>{stage.summary}</em>
-              </button>
-            </div>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-function RatesInputs() {
-  return (
-    <div className="rates-inputs" aria-hidden="true">
-      <span>Commercial quotes</span>
-      <span>Recent warehouse history</span>
-    </div>
-  )
+  return highlight
 }
 
 function panelBody(): HTMLElement | null {
@@ -117,22 +17,73 @@ function panelBody(): HTMLElement | null {
   return body instanceof HTMLElement ? body : null
 }
 
+function DiagramPopout({ onClose }: { onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    const previous = document.activeElement
+    closeRef.current?.focus()
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.body.classList.add('diagram-popout-open')
+    if (reduce) {
+      document.body.classList.add('diagram-popout-reduce')
+    }
+
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key !== 'Escape') {
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      onCloseRef.current()
+    }
+
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      document.body.classList.remove('diagram-popout-open', 'diagram-popout-reduce')
+      if (previous instanceof HTMLElement) {
+        previous.focus()
+      }
+    }
+  }, [])
+
+  return createPortal(
+    <div className="diagram-popout">
+      <button className="diagram-popout-backdrop" type="button" aria-label="Close diagram" onClick={onClose} />
+      <div className="diagram-popout-panel" role="dialog" aria-modal="true" aria-labelledby="diagram-popout-title">
+        <div className="diagram-popout-bar">
+          <h2 id="diagram-popout-title">Indicator generation</h2>
+          <button ref={closeRef} type="button" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <div className="diagram-popout-scroll">
+          <IndicatorsDiagram wide />
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export function Pipelines() {
-  const observatory = pipelineById('observatory')
-  const rates = pipelineById('rates')
-  const [open, setOpen] = useState<{ pipelineId: PipelineId; stageId: string } | null>(null)
-  const [highlight, setHighlight] = useState<{ pipelineId: PipelineId; stageId: string } | null>(null)
-  const [litId, setLitId] = useState('')
+  const [openId, setOpenId] = useState<HighlightFigure | null>(null)
+  const [diagramOpen, setDiagramOpen] = useState(false)
   const savedScroll = useRef(0)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const highlight = openId ? highlightById(openId) : null
+  const highlightIndex = highlight ? workHighlights.findIndex((item) => item.id === highlight.id) : -1
 
-  const pipeline = open ? pipelineById(open.pipelineId) : null
-  const stage = pipeline?.stages.find((item) => item.id === open?.stageId) ?? null
-  const stageIndex = pipeline && stage ? pipeline.stages.findIndex((item) => item.id === stage.id) : -1
-
-  function showDiagrams() {
-    const returnId = open ? `stage-${open.pipelineId}-${open.stageId}` : null
-    setOpen(null)
+  function showHighlights() {
+    const returnId = openId ? `highlight-${openId}` : null
+    setDiagramOpen(false)
+    setOpenId(null)
     window.requestAnimationFrame(() => {
       const body = panelBody()
       if (body && window.matchMedia('(min-width: 901px)').matches) {
@@ -144,22 +95,14 @@ export function Pipelines() {
     })
   }
 
-  function openStage(pipelineId: PipelineId, stageId: string) {
+  function openHighlight(id: HighlightFigure) {
     const body = panelBody()
-    if (!open && body) {
+    if (!openId && body) {
       savedScroll.current = body.scrollTop
     }
-    setOpen({ pipelineId, stageId })
-    setHighlight({ pipelineId, stageId })
-    setLitId(stageId)
+    setDiagramOpen(false)
+    setOpenId(id)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!reduce) {
-      window.setTimeout(() => {
-        setLitId((current) => (current === stageId ? '' : current))
-      }, 420)
-    } else {
-      setLitId('')
-    }
     window.requestAnimationFrame(() => {
       if (body) {
         body.scrollTop = 0
@@ -174,105 +117,150 @@ export function Pipelines() {
     })
   }
 
-  function moveStage(step: number) {
-    if (!pipeline || stageIndex < 0) {
+  function moveHighlight(step: number) {
+    if (highlightIndex < 0) {
       return
     }
-    const next = pipeline.stages[(stageIndex + step + pipeline.stages.length) % pipeline.stages.length]
+    const next = workHighlights[(highlightIndex + step + workHighlights.length) % workHighlights.length]
     if (!next) {
       return
     }
-    openStage(pipeline.id, next.id)
+    openHighlight(next.id)
+  }
+
+  function onListKeyDown(event: KeyboardEvent<HTMLOListElement>) {
+    const focused = event.target
+    const focusedId =
+      focused instanceof HTMLElement && focused.id.startsWith('highlight-')
+        ? focused.id.slice('highlight-'.length)
+        : workHighlights[0]?.id
+    const current = workHighlights.findIndex((item) => item.id === focusedId)
+    if (current < 0) {
+      return
+    }
+    let next = current
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowRight':
+        next = (current + 1) % workHighlights.length
+        break
+      case 'ArrowUp':
+      case 'ArrowLeft':
+        next = (current - 1 + workHighlights.length) % workHighlights.length
+        break
+      case 'Home':
+        next = 0
+        break
+      case 'End':
+        next = workHighlights.length - 1
+        break
+      case 'Enter':
+      case ' ':
+        return
+      default:
+        return
+    }
+    event.preventDefault()
+    const item = workHighlights[next]
+    if (!item) {
+      return
+    }
+    window.requestAnimationFrame(() => {
+      document.getElementById(`highlight-${item.id}`)?.focus()
+    })
   }
 
   useEffect(() => {
-    if (!open) {
+    if (!openId || diagramOpen) {
       return
     }
-    const opened = open
+    const opened = openId
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key !== 'Escape') {
         return
       }
       event.preventDefault()
-      const returnId = `stage-${opened.pipelineId}-${opened.stageId}`
-      setOpen(null)
+      setDiagramOpen(false)
+      setOpenId(null)
       window.requestAnimationFrame(() => {
         const body = panelBody()
         if (body && window.matchMedia('(min-width: 901px)').matches) {
           body.scrollTop = savedScroll.current
         }
-        document.getElementById(returnId)?.focus()
+        document.getElementById(`highlight-${opened}`)?.focus()
       })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [openId, diagramOpen])
 
-  if (pipeline && stage) {
+  if (highlight) {
     return (
       <div className="stage-detail" aria-live="polite">
         <div className="stage-detail-bar">
-          <button type="button" className="stage-back" onClick={showDiagrams}>
-            Back to pipelines
+          <button type="button" className="stage-back" onClick={showHighlights}>
+            Back
           </button>
           <div className="stage-stepper">
-            <button type="button" onClick={() => moveStage(-1)} aria-label="Previous stage">
+            <button type="button" onClick={() => moveHighlight(-1)} aria-label="Previous highlight">
               Previous
             </button>
-            <button type="button" onClick={() => moveStage(1)} aria-label="Next stage">
+            <button type="button" onClick={() => moveHighlight(1)} aria-label="Next highlight">
               Next
+            </button>
+            <button type="button" className="stage-back" onClick={showHighlights}>
+              Close
             </button>
           </div>
         </div>
         <h2 className="stage-heading" ref={headingRef} tabIndex={-1}>
-          {pipeline.name} · {String(stageIndex + 1).padStart(2, '0')} / {String(pipeline.stages.length).padStart(2, '0')}{' '}
-          · {stage.name}
+          {highlight.name}
         </h2>
-        {stage.paragraphs.map((paragraph) => (
+        {highlight.tools ? <p className="pipeline-tools">{highlight.tools.join(' · ')}</p> : null}
+        {highlight.paragraphs.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
-        {stage.figure ? <StageFigure figure={stage.figure} /> : null}
-        {stage.sourceHref && stage.sourceLabel ? (
+        <StageFigure
+          figure={highlight.figure}
+          onExpand={highlight.figure === 'indicators' ? () => setDiagramOpen(true) : undefined}
+        />
+        {highlight.sourceHref && highlight.sourceLabel ? (
           <p className="stage-source">
             Source:{' '}
-            <a href={stage.sourceHref} target="_blank" rel="noreferrer">
-              {stage.sourceLabel}
+            <a href={highlight.sourceHref} target="_blank" rel="noreferrer">
+              {highlight.sourceLabel}
             </a>
           </p>
         ) : null}
+        {diagramOpen ? <DiagramPopout onClose={() => setDiagramOpen(false)} /> : null}
       </div>
     )
   }
 
   return (
     <>
-      <p className="panel-lead">{observatory.intro}</p>
-
-      <div className="pipeline-block">
-        <p className="label">{observatory.name}</p>
-        {observatory.tools ? <p className="pipeline-tools">{observatory.tools.join(' · ')}</p> : null}
-        <PipelineDiagram
-          pipeline={observatory}
-          activeId={highlight?.pipelineId === 'observatory' ? highlight.stageId : ''}
-          litId={litId}
-          onHighlight={(id) => setHighlight({ pipelineId: 'observatory', stageId: id })}
-          onOpen={(id) => openStage('observatory', id)}
-        />
-      </div>
-
-      <div className="pipeline-block">
-        <p className="label">{rates.name}</p>
-        {rates.tools ? <p className="pipeline-tools">{rates.tools.join(' · ')}</p> : null}
-        <RatesInputs />
-        <PipelineDiagram
-          pipeline={rates}
-          activeId={highlight?.pipelineId === 'rates' ? highlight.stageId : ''}
-          litId={litId}
-          onHighlight={(id) => setHighlight({ pipelineId: 'rates', stageId: id })}
-          onOpen={(id) => openStage('rates', id)}
-        />
-      </div>
+      <p className="panel-lead">
+        Observatory work highlights, from indicator generation through warehouse updates.
+      </p>
+      <ol className="highlight-list" aria-label="Work highlights" onKeyDown={onListKeyDown}>
+        {workHighlights.map((item, index) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              id={`highlight-${item.id}`}
+              className="highlight-card"
+              onClick={() => openHighlight(item.id)}
+            >
+              <PipelineAccent />
+              <span className="highlight-index">{String(index + 1).padStart(2, '0')}</span>
+              <span className="highlight-copy">
+                <strong>{item.name}</strong>
+                <em>{item.summary}</em>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
     </>
   )
 }

@@ -1,4 +1,4 @@
-import type { StageFigure as StageFigureId } from '../content'
+import type { HighlightFigure } from '../content'
 
 function QualityFigure() {
   return (
@@ -25,55 +25,6 @@ function QualityFigure() {
           <strong>Info</strong> documents edge cases
         </li>
       </ul>
-      <p className="label">Published worked path</p>
-      <ol className="figure-flow">
-        <li>Product code checked against reference tables</li>
-        <li>Missing or invalid code is a finding</li>
-        <li>Critical finding stops the pipeline</li>
-        <li>Correctable finding goes to Corrections</li>
-      </ol>
-    </figure>
-  )
-}
-
-function IndicatorsFigure() {
-  return (
-    <figure className="stage-figure">
-      <p className="label">Published indicator path</p>
-      <ol className="figure-flow">
-        <li>Trade Concentration</li>
-        <li>Mode of Transport</li>
-        <li>Revealed Comparative Advantage</li>
-        <li>Seasonality</li>
-        <li>Tax Revenues</li>
-        <li>Border Crossing Time</li>
-        <li>Trader Type</li>
-        <li>TradeMap family</li>
-      </ol>
-      <p className="label">Published dependency</p>
-      <div className="figure-deps">
-        <span className="figure-chip">Trader Type</span>
-        <span className="figure-join" aria-hidden="true">
-          then
-        </span>
-        <span className="figure-chip">Tax Revenue</span>
-        <span className="figure-chip">Border Crossing Time</span>
-        <span className="figure-chip">Seasonality</span>
-        <span className="figure-chip">RUP</span>
-      </div>
-      <p>If Trader Type fails, those dependent indicators are skipped.</p>
-      <p className="label">Published Trader Type example</p>
-      <ul className="figure-outcomes">
-        <li>Age: New, Young with 1-3 years of history, Established with 4 or more years</li>
-        <li>Size: Very Small, Small, Large, Very Large, from trade-value quartiles</li>
-      </ul>
-    </figure>
-  )
-}
-
-function CorrectFigure() {
-  return (
-    <figure className="stage-figure">
       <p className="label">Published correction flow</p>
       <ol className="figure-flow">
         <li>Quality findings</li>
@@ -85,32 +36,134 @@ function CorrectFigure() {
   )
 }
 
-function HarmonizeFigure() {
+function IndicatorsGraph({ wide }: { wide?: boolean }) {
+  return (
+    <div className={wide ? 'indicator-graph is-wide' : 'indicator-graph'}>
+      <div className="indicator-graph-row">
+        <span className="figure-chip">Country customs files</span>
+        <span className="figure-chip">Tariff reference snapshots</span>
+      </div>
+      <p className="indicator-graph-join" aria-hidden="true">
+        then
+      </p>
+      <div className="indicator-graph-row">
+        <span className="figure-chip">Harmonized transactions</span>
+        <span className="figure-chip">Tariff Measures</span>
+        <span className="figure-chip">Preferential Margin</span>
+      </div>
+      <p className="indicator-graph-join" aria-hidden="true">
+        then
+      </p>
+      <div className="indicator-graph-row">
+        <span className="figure-chip">Shared monthly load</span>
+      </div>
+      <p className="indicator-graph-join" aria-hidden="true">
+        then
+      </p>
+      <div className="indicator-graph-row">
+        <span className="figure-chip">Trader Type</span>
+        <span className="figure-chip">Mode of Transportation</span>
+        <span className="figure-chip">Transportation Cost</span>
+        <span className="figure-chip">TradeMap family</span>
+      </div>
+      <p className="indicator-graph-join" aria-hidden="true">
+        then
+      </p>
+      <div className="indicator-graph-row">
+        <span className="figure-chip">Tax Revenue</span>
+        <span className="figure-chip">Border Crossing Time</span>
+        <span className="figure-chip">Seasonality</span>
+        <span className="figure-chip">Rate of Utilization of Preferences</span>
+      </div>
+      <p className="indicator-graph-join" aria-hidden="true">
+        then
+      </p>
+      <div className="indicator-graph-row">
+        <span className="figure-chip">Published indicator results</span>
+      </div>
+    </div>
+  )
+}
+
+function IndicatorsFigure({ onExpand }: { onExpand?: () => void }) {
   return (
     <figure className="stage-figure">
-      <p className="label">Published transformation kinds</p>
+      <p className="label">Indicator path</p>
+      <IndicatorsGraph />
+      {onExpand ? (
+        <button type="button" className="diagram-expand" onClick={onExpand}>
+          Expand diagram
+        </button>
+      ) : null}
+      <p className="label">Published dependency</p>
+      <div className="figure-deps">
+        <span className="figure-chip">Trader Type</span>
+        <span className="figure-join" aria-hidden="true">
+          then
+        </span>
+        <span className="figure-chip">Tax Revenue</span>
+        <span className="figure-chip">Border Crossing Time</span>
+        <span className="figure-chip">Seasonality</span>
+        <span className="figure-chip">Rate of Utilization of Preferences</span>
+      </div>
+      <p>If Trader Type fails or is skipped, those dependent indicators skip.</p>
+      <p className="label">Published Trader Type example</p>
       <ul className="figure-outcomes">
-        <li>Schema</li>
-        <li>Country codes</li>
-        <li>Product codes</li>
-        <li>Transport codes</li>
-        <li>Regimes</li>
-        <li>Dates</li>
+        <li>Age: New, Young with 1-3 years of history, Established with 4 or more years</li>
+        <li>Size: Very Small, Small, Large, Very Large, from trade-value quartiles</li>
       </ul>
     </figure>
   )
 }
 
-export function StageFigure({ figure }: { figure: StageFigureId }) {
+function LoadsFigure() {
+  return (
+    <figure className="stage-figure">
+      <p className="label">Warehouse load path</p>
+      <ol className="figure-flow">
+        <li>Country-specific corrected files become comparable tables</li>
+        <li>Harmonized results are written to SQL Server</li>
+        <li>Indicator results are written to the warehouse</li>
+        <li>An indicator reload can replace the relevant published slice</li>
+      </ol>
+    </figure>
+  )
+}
+
+function RatesFigure() {
+  return (
+    <figure className="stage-figure">
+      <p className="label">Daily exchange-rate path</p>
+      <ol className="figure-flow">
+        <li>Collect commercial quotes</li>
+        <li>Set them beside recent warehouse history</li>
+        <li>Handle isolated spikes</li>
+        <li>Load SQL Server</li>
+      </ol>
+    </figure>
+  )
+}
+
+export function IndicatorsDiagram({ wide }: { wide?: boolean }) {
+  return <IndicatorsGraph wide={wide} />
+}
+
+export function StageFigure({
+  figure,
+  onExpand,
+}: {
+  figure: HighlightFigure
+  onExpand?: () => void
+}) {
   switch (figure) {
     case 'quality':
       return <QualityFigure />
     case 'indicators':
-      return <IndicatorsFigure />
-    case 'correct':
-      return <CorrectFigure />
-    case 'harmonize':
-      return <HarmonizeFigure />
+      return <IndicatorsFigure onExpand={onExpand} />
+    case 'loads':
+      return <LoadsFigure />
+    case 'rates':
+      return <RatesFigure />
     default: {
       const exhaustive: never = figure
       return exhaustive
