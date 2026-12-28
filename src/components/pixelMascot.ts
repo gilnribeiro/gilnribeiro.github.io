@@ -1,4 +1,4 @@
-export type MascotPose = 'idle' | 'walk' | 'blink' | 'angry' | 'shoot'
+export type MascotPose = 'idle' | 'walk' | 'blink' | 'angry' | 'shoot' | 'attack' | 'boss' | 'brood' | 'minion'
 
 const fills: Record<string, string> = {
   c: 'var(--mix-cyan)',
@@ -104,6 +104,82 @@ const shootRows = [
   '................',
 ] as const
 
+const attackRows = [
+  'm..............m',
+  '.m............m.',
+  '..m...mmmm...m..',
+  '.....mmmmmm.....',
+  '....mmmllmmm....',
+  '...mmmmmmmmmm...',
+  'mmmmmmmmmmmmmmmm',
+  '.mmmmmmmmmmmmmm.',
+  '..mmmmmmmmmmmm..',
+  '...mmm....mmm...',
+  '..mm........mm..',
+  '.mm..........mm.',
+  '.m............m.',
+  '................',
+  '................',
+  '................',
+] as const
+
+const bossRows = [
+  'mm............mm',
+  'mmm..........mmm',
+  '.mm...mmmm...mm.',
+  '....mmmmmmmm....',
+  '...mmmmkkmmmm...',
+  '..mmmmmmmmmmmm..',
+  'mmmmmmmmmmmmmmmm',
+  'mmmmmmmmmmmmmmmm',
+  '.mmmmmmmmmmmmmm.',
+  '..mmmm....mmmm..',
+  '.mmm........mmm.',
+  'mmm..........mmm',
+  'mm............mm',
+  '................',
+  '................',
+  '................',
+] as const
+
+const broodRows = [
+  'mm............mm',
+  'm.m..........m.m',
+  '.mm...mmmm...mm.',
+  '....mmmmmmmm....',
+  '...mmmllllmmm...',
+  '..mmmmmmmmmmmm..',
+  'mmmmmmmmmmmmmmmm',
+  '.mmmmmmmmmmmmmm.',
+  '..mmmccccccmmm..',
+  '...mm......mm...',
+  '..mm........mm..',
+  '.mm..........mm.',
+  'm..............m',
+  '................',
+  '................',
+  '................',
+] as const
+
+const minionRows = [
+  '................',
+  '................',
+  '................',
+  '......cccc......',
+  '.....ccllcc.....',
+  '....cccccccc....',
+  '...cccccccccc...',
+  '....cccccccc....',
+  '.....cc..cc.....',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+] as const
+
 function rowsFor(pose: MascotPose, frame: number): readonly string[] {
   switch (pose) {
     case 'idle':
@@ -116,6 +192,14 @@ function rowsFor(pose: MascotPose, frame: number): readonly string[] {
       return angryRows
     case 'shoot':
       return shootRows
+    case 'attack':
+      return attackRows
+    case 'boss':
+      return bossRows
+    case 'brood':
+      return broodRows
+    case 'minion':
+      return minionRows
     default: {
       const exhaustive: never = pose
       return exhaustive
