@@ -6,7 +6,7 @@ export function Interests() {
     <section id="interests" className="stack-block">
       <p className="label">Interests</p>
       <figure className="interest-photo">
-        <img src="/photos/surf-wave.jpg" alt="Ocean and surfing" width="1024" height="682" />
+        <img src="/photos/surf-wave.webp" alt="Ocean and surfing" width="1024" height="682" loading="lazy" decoding="async" />
       </figure>
       <ul className="interest-list">
         {interests.map((interest) => (

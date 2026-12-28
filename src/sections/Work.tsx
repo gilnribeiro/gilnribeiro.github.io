@@ -8,8 +8,12 @@ function WorkPreview({ item }: { item: WorkItem }) {
       return (
         <figure className="work-preview">
           <img
-            src="/previews/ato-home.png"
+            src="/previews/ato-home.webp"
             alt="Public landing page of the African Trade Observatory at ato.africa/en"
+            width={1280}
+            height={800}
+            loading="lazy"
+            decoding="async"
           />
           <figcaption>Public page · ato.africa/en</figcaption>
         </figure>
@@ -17,14 +21,21 @@ function WorkPreview({ item }: { item: WorkItem }) {
     case 'alfie':
       return (
         <figure className="work-preview">
-          <img src="/previews/alfie-home.png" alt="Public homepage of Alfie" />
+          <img
+            src="/previews/alfie-home.webp"
+            alt="Public homepage of Alfie"
+            width={1280}
+            height={800}
+            loading="lazy"
+            decoding="async"
+          />
           <figcaption>Public page · textalfie.com</figcaption>
         </figure>
       )
     case 'exchange-rates':
       return (
         <div className="work-preview work-preview-card">
-          <p className="label">No public site</p>
+          <p className="label">Daily pipeline</p>
           <ol>
             {rateFlow.map((step) => (
               <li key={step.id}>
@@ -39,7 +50,7 @@ function WorkPreview({ item }: { item: WorkItem }) {
     case 'border-monitoring':
       return (
         <div className="work-preview work-preview-card">
-          <p className="label">No public site</p>
+          <p className="label">Data sources</p>
           <ul>
             <li>Satellite activity metrics</li>
             <li>Open weather</li>
@@ -51,7 +62,7 @@ function WorkPreview({ item }: { item: WorkItem }) {
     case 'quality-report':
       return (
         <div className="work-preview work-preview-card">
-          <p className="label">No public URL</p>
+          <p className="label">Data quality</p>
           <p className="tool-line">{item.tools.join(' · ')}</p>
         </div>
       )
@@ -75,7 +86,7 @@ export function Work() {
 
   return (
     <>
-      <p className="panel-lead">Observatory data work, then full-stack product work, then earlier student projects.</p>
+      <p className="panel-lead">Data engineering for the African Trade Observatory and full-stack product work on Alfie.</p>
       <ol className="work-cards">
         {recentWork.map((entry, index) => (
           <li key={entry.id}>
@@ -84,6 +95,7 @@ export function Work() {
               <span className="work-index">{String(index + 1).padStart(2, '0')}</span>
               <span className="label">{entry.kicker}</span>
               <strong>{entry.title}</strong>
+              <span className="work-summary">{entry.body}</span>
               <span className="tool-line">{entry.tools.join(' · ')}</span>
             </button>
           </li>

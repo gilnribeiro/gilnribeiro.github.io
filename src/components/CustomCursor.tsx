@@ -51,7 +51,14 @@ export function CustomCursor() {
     let slideY = 0
     let slideUntil = 0
 
+    function wake() {
+      if (!frame && !document.hidden) {
+        frame = window.requestAnimationFrame(draw)
+      }
+    }
+
     function draw() {
+      frame = 0
       const now = performance.now()
       let ox = 0
       let oy = 0
@@ -62,9 +69,16 @@ export function CustomCursor() {
       }
       ringX += (x - ringX) * 0.22
       ringY += (y - ringY) * 0.22
+      const settled = Math.abs(x - ringX) < 0.1 && Math.abs(y - ringY) < 0.1
+      if (settled) {
+        ringX = x
+        ringY = y
+      }
       ring.style.transform = `translate3d(${ringX + ox}px, ${ringY + oy}px, 0)`
       dot.style.transform = `translate3d(${x + ox}px, ${y + oy}px, 0)`
-      frame = window.requestAnimationFrame(draw)
+      if (!settled || now < slideUntil) {
+        wake()
+      }
     }
 
     function onDashHit(event: Event) {
@@ -78,6 +92,7 @@ export function CustomCursor() {
       slideX = detail.dx
       slideY = detail.dy
       slideUntil = performance.now() + 420
+      wake()
     }
 
     function onMove(event: PointerEvent) {
@@ -103,6 +118,7 @@ export function CustomCursor() {
         layer.style.setProperty('--accent', style.getPropertyValue('--accent'))
         layer.style.setProperty('--secondary', style.getPropertyValue('--secondary'))
       }
+      wake()
     }
 
     function onLeave() {
@@ -111,8 +127,17 @@ export function CustomCursor() {
       layer.classList.remove('is-active')
     }
 
-    frame = window.requestAnimationFrame(draw)
+    function onVisibilityChange() {
+      if (document.hidden) {
+        window.cancelAnimationFrame(frame)
+        frame = 0
+      } else {
+        wake()
+      }
+    }
+
     window.addEventListener('pointermove', onMove)
+    document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('pointerleave', onLeave)
     window.addEventListener(DASH_HIT_EVENT, onDashHit)
     document.addEventListener('mouseleave', onLeave)
@@ -120,6 +145,7 @@ export function CustomCursor() {
     return () => {
       window.cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('pointerleave', onLeave)
       window.removeEventListener(DASH_HIT_EVENT, onDashHit)
       document.removeEventListener('mouseleave', onLeave)
