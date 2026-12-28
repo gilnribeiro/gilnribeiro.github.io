@@ -1,6 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { emitDashHit, followAllowed, subscribeMotion } from '../mascotMode'
+import { PanelDestruction } from './panelDestruction'
 import { mascotMarkup, paintMascot, type MascotPose } from './pixelMascot'
+import './panelDestruction.css'
 
 const SIZE = 24
 const ATTACK_SIZE = 27
@@ -20,7 +22,7 @@ const BLOCKING =
 
 type Point = { x: number; y: number }
 
-type Mode = 'walk' | 'idle' | 'seek' | 'shoot' | 'attack' | 'boss'
+type Mode = 'walk' | 'idle' | 'seek' | 'shoot' | 'attack' | 'boss' | 'repair'
 
 type BossKind = 'hunter' | 'brood'
 
@@ -453,6 +455,7 @@ export function Mascot() {
     let nextSpawnAt = 0
     let nextChaseAt = 0
     let minions: Minion[] = []
+    const destruction = new PanelDestruction(layer)
 
     function refreshRects(now: number) {
       if (now - rectsAt < 360) {
@@ -616,10 +619,21 @@ export function Mascot() {
     }
 
     function endFight() {
+      const repairing = destruction.finishFight(performance.now(), { x: x + size / 2, y: y + size / 2 })
       resumeWalk()
+      if (repairing) {
+        mode = 'repair'
+        sparkUntil = 0
+        layer.classList.remove('is-angry')
+        layer.dataset.mascotMode = 'repair'
+      }
     }
 
     function onMascotClick(now: number) {
+      if (mode === 'repair') {
+        destruction.clear()
+        resumeWalk()
+      }
       if (now - lastClickAt > CLICK_GAP_MS) {
         clickCount = 0
       }
@@ -656,7 +670,7 @@ export function Mascot() {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
 
-      if (mode !== 'attack' && mode !== 'boss') {
+      if (mode !== 'attack' && mode !== 'boss' && mode !== 'repair') {
         if (now >= sparkUntil) {
           spark.classList.remove('is-live')
           spark.style.opacity = '0'
@@ -686,6 +700,12 @@ export function Mascot() {
       refreshRects(now)
 
       const paused = overlayOpen()
+      if (paused && (destruction.repairing || layer.dataset.panelEffect !== 'idle')) {
+        destruction.clear()
+        if (mode === 'repair') {
+          resumeWalk()
+        }
+      }
       layer.classList.toggle('is-paused-fight', paused && (mode === 'attack' || mode === 'boss'))
 
       if ((mode === 'attack' || mode === 'boss') && now >= fightUntil) {
@@ -800,8 +820,32 @@ export function Mascot() {
       const lookX = mode === 'attack' || mode === 'boss' ? pointerX : target.x + size / 2
       eyeX += ((lookX >= x + size / 2 ? 1 : -1) - eyeX) * 0.2
 
+      const worker = destruction.update(
+        now,
+        mode === 'boss' ? bossKind : null,
+        { x: x + size / 2, y: y + size / 2 },
+        paused,
+      )
+      if (mode === 'repair') {
+        if (worker) {
+          const nextX = worker.x - size / 2
+          const nextY = worker.y - size + 2
+          if (Math.abs(nextX - x) > 0.5) {
+            facing = nextX < x ? -1 : 1
+          }
+          x = nextX
+          y = nextY
+          walkFrame = Math.floor(now / 180)
+        } else {
+          resumeWalk()
+          unstick()
+        }
+      }
+
       if (mode === 'boss') {
         pose = bossKind === 'brood' ? 'brood' : 'boss'
+      } else if (mode === 'repair') {
+        pose = 'walk'
       } else if (mode === 'attack') {
         pose = 'attack'
       } else if (moving) {
@@ -883,6 +927,11 @@ export function Mascot() {
       if (mode === 'attack' || mode === 'boss') {
         endFight()
         wake()
+      } else if (mode === 'repair') {
+        destruction.clear()
+        resumeWalk()
+        unstick()
+        wake()
       }
     }
 
@@ -933,6 +982,7 @@ export function Mascot() {
       window.removeEventListener('keydown', onKey)
       document.removeEventListener('mouseleave', onLeave)
       clearMinions()
+      destruction.destroy()
     }
   }, [follow])
 
