@@ -79,16 +79,6 @@ body {
     var(--ground);
   background-size: 28px 28px, 28px 28px, auto;
   overflow: hidden;
-  animation: grid-drift 56s linear infinite;
-}
-
-@keyframes grid-drift {
-  from {
-    background-position: 0 0, 0 0, 0 0;
-  }
-  to {
-    background-position: 28px 28px, 28px 28px, 0 0;
-  }
 }
 
 body::before {
@@ -107,7 +97,7 @@ body::after {
   inset: 0;
   pointer-events: none;
   z-index: 40;
-  opacity: 0.07;
+  opacity: 0.025;
   background: repeating-linear-gradient(
     to bottom,
     transparent 0,
@@ -329,7 +319,12 @@ html.cursor-on * {
   color: color-mix(in srgb, var(--accent) 72%, var(--ink));
 }
 
-.site-nav a[data-accent]:hover {
+.site-nav a[data-accent] {
+  color: var(--muted);
+}
+
+.site-nav a[data-accent]:hover,
+.site-nav a[data-accent]:focus-visible {
   color: var(--accent);
 }
 
@@ -477,16 +472,10 @@ html.cursor-on * {
 }
 
 .panel[data-accent='elsewhere'],
-.site-nav a[data-accent='notes'],
 .site-nav a[data-accent='interests'],
 .site-nav a[data-accent='contact'] {
   --accent: var(--mix-ice);
   --secondary: var(--mix-lime);
-}
-
-#notes {
-  --accent: var(--mix-ice);
-  --secondary: var(--mix-cyan);
 }
 
 #interests {
@@ -501,7 +490,6 @@ html.cursor-on * {
 
 .panel[data-accent],
 .site-nav a[data-accent],
-#notes,
 #interests,
 #contact {
   --line: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -669,102 +657,18 @@ h1 {
   margin: 0.2rem 0 0;
 }
 
-.timeline-span {
-  margin: 0.7rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .career-timeline {
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.7rem 0.7rem 1fr;
-  gap: 0.45rem;
-  margin-top: 0.45rem;
-  align-items: stretch;
-  min-height: 64rem;
-  padding: 0.55rem 0;
-  isolation: isolate;
-}
-
-.timeline-grid {
-  position: absolute;
-  inset: 0.55rem 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.timeline-grid-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 0;
-  border-top: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
-}
-
-.timeline-years {
-  position: relative;
-  z-index: 3;
-}
-
-.timeline-year {
-  position: absolute;
-  right: 0;
-  z-index: 3;
-  transform: translateY(-50%);
-  padding: 0.02rem 0.18rem;
-  border-radius: 4px;
-  background: var(--panel);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--ink);
-  line-height: 1.2;
-}
-
-.timeline-year:first-child {
-  transform: none;
-}
-
-.timeline-year:last-child {
-  transform: translateY(-100%);
-}
-
-.timeline-rail {
-  position: relative;
-  z-index: 1;
-}
-
-.timeline-bar {
-  position: absolute;
-  inset: 0 0.15rem;
-  border-radius: 999px;
-  background:
-    repeating-linear-gradient(
-      -32deg,
-      color-mix(in srgb, var(--accent) 55%, transparent) 0 4px,
-      color-mix(in srgb, var(--secondary) 35%, transparent) 4px 8px
-    );
-  box-shadow: var(--glow);
-}
-
-.timeline-roles {
-  position: relative;
-  z-index: 1;
   list-style: none;
-  margin: 0;
-  padding: 0;
-  min-height: calc(64rem - 1.1rem);
+  margin: 1rem 0 0 0.25rem;
+  padding: 0 0 0 1rem;
+  display: grid;
+  gap: 0.7rem;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .timeline-slot {
-  position: absolute;
-  min-height: 44px;
-  padding: 0.12rem 0;
-  box-sizing: border-box;
+  position: relative;
+  min-width: 0;
 }
 
 .timeline-slot[data-role='alfie'] {
@@ -791,15 +695,20 @@ h1 {
   --role: var(--mix-ice);
 }
 
+.timeline-slot::before {
+  content: '';
+  position: absolute;
+  left: calc(-1rem - 4px);
+  top: 1.1rem;
+  width: 7px;
+  height: 7px;
+  background: var(--role, var(--accent));
+}
+
 .timeline-card {
   width: 100%;
-  height: 100%;
-  min-height: 44px;
-  display: grid;
-  grid-template-columns: 1.35rem 1fr;
-  gap: 0.35rem;
-  align-content: start;
-  padding: 0.45rem 0.4rem;
+  display: block;
+  padding: 0.75rem 0.85rem;
   border: 1px solid color-mix(in srgb, var(--role, var(--line)) 62%, var(--line));
   background: var(--card);
   color: var(--ink);
@@ -807,94 +716,7 @@ h1 {
   font: inherit;
   cursor: pointer;
   border-radius: 12px;
-  overflow: hidden;
   box-shadow: inset 3px 0 0 var(--role, var(--accent));
-}
-
-.timeline-slot.is-compact .timeline-card {
-  grid-template-columns: 1fr;
-  padding: 0.4rem 0.38rem;
-}
-
-.timeline-slot.is-compact .timeline-mark,
-.timeline-slot.is-compact .place {
-  display: none;
-}
-
-.timeline-slot.is-compact .timeline-copy strong,
-.timeline-slot.is-compact .timeline-copy .when {
-  font-size: 0.68rem;
-}
-
-.timeline-slot.has-span .timeline-card {
-  position: relative;
-  z-index: 1;
-  height: auto;
-}
-
-.timeline-spans {
-  display: none;
-}
-
-.timeline-span-rail {
-  position: absolute;
-  top: 0.4rem;
-  bottom: 0.2rem;
-  left: 50%;
-  width: 3px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--role, var(--accent)) 78%, transparent);
-  pointer-events: none;
-}
-
-.timeline-span-rail.is-mobile {
-  top: auto;
-  bottom: auto;
-  z-index: 0;
-}
-
-.timeline-span-rail[data-role='alfie'] {
-  --role: var(--mix-amber);
-}
-
-.timeline-span-rail[data-role='itc'] {
-  --role: var(--mix-cyan);
-}
-
-.timeline-span-rail[data-role='fellow'] {
-  --role: var(--mix-lime);
-}
-
-.timeline-span-rail[data-role='inner-choice'] {
-  --role: var(--mix-magenta);
-}
-
-.timeline-span-rail[data-role='masters'] {
-  --role: var(--mix-violet);
-}
-
-.timeline-span-rail[data-role='bachelors'] {
-  --role: var(--mix-ice);
-}
-
-.timeline-slot.is-stepped {
-  pointer-events: none;
-}
-
-.timeline-slot.is-stepped .timeline-card {
-  padding: 0.36rem 0.28rem;
-  pointer-events: auto;
-}
-
-.timeline-slot.is-stepped .timeline-copy {
-  width: calc((100% - 13.5px) / 4 - 0.7rem);
-  max-width: calc((100% - 13.5px) / 4 - 0.7rem);
-}
-
-.timeline-slot.is-compact .timeline-copy .when {
-  overflow-wrap: normal;
-  word-break: normal;
 }
 
 .timeline-card:hover,
@@ -908,46 +730,50 @@ h1 {
   outline-offset: -2px;
 }
 
-.timeline-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--role, var(--accent)) 55%, var(--line));
-  font-family: var(--mono);
-  font-size: 0.52rem;
-  color: var(--role, var(--accent));
-}
-
 .timeline-copy {
   display: grid;
-  gap: 0.12rem;
+  gap: 0.2rem;
   min-width: 0;
 }
 
-.timeline-copy strong,
 .work-card strong,
 .side-project strong {
   font-size: 0.92rem;
 }
 
 .timeline-copy strong {
-  font-size: 0.78rem;
+  font-size: 1.08rem;
   overflow-wrap: break-word;
-  hyphens: manual;
 }
 
-.timeline-copy .place,
-.timeline-copy .when {
-  font-size: 0.66rem;
-  overflow-wrap: break-word;
-  hyphens: manual;
-}
-
-.timeline-slot:not(.is-compact) .timeline-copy strong {
+.timeline-copy .place {
+  color: var(--muted);
   font-size: 0.86rem;
+}
+
+.timeline-copy .when {
+  color: color-mix(in srgb, var(--role, var(--accent)) 75%, var(--ink));
+  font-size: 0.74rem;
+}
+
+.timeline-summary,
+.work-summary {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--ink);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.timeline-more {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.timeline-card:hover .timeline-more {
+  color: var(--ink);
 }
 
 .place,
@@ -1041,6 +867,10 @@ h1 {
 
 .work-preview-card span {
   color: var(--muted);
+}
+
+.work-card .work-summary {
+  margin-bottom: 0.35rem;
 }
 
 .work-index {
@@ -1556,11 +1386,6 @@ body.diagram-popout-open {
   border-top: 1px solid var(--line);
 }
 
-.empty-note {
-  margin: 0.45rem 0 0;
-  color: var(--muted);
-}
-
 #certificates {
   margin-top: 1.3rem;
   padding-top: 1rem;
@@ -1745,8 +1570,7 @@ body.diagram-popout-open {
 }
 
 .sheet-copy p + p,
-.sheet-copy ul,
-.sheet-note {
+.sheet-copy ul {
   margin-top: 0.65rem;
 }
 
@@ -1756,10 +1580,6 @@ body.diagram-popout-open {
 
 .sheet-copy li {
   margin: 0.22rem 0;
-}
-
-.sheet-note {
-  color: var(--muted);
 }
 
 .sheet-actions {
@@ -1840,6 +1660,10 @@ body.diagram-popout-open {
     display: flex;
   }
 
+  .portrait-frame {
+    aspect-ratio: 16 / 10;
+  }
+
   .rail {
     display: flex;
     flex-direction: column;
@@ -1857,30 +1681,6 @@ body.diagram-popout-open {
 
   .panel-body {
     overflow: visible;
-  }
-
-  .career-timeline {
-    grid-template-columns: 2.5rem 0.55rem 1fr;
-    min-height: 68rem;
-  }
-
-  .timeline-roles {
-    min-height: calc(68rem - 1.1rem);
-  }
-
-  .timeline-spans {
-    display: block;
-    position: absolute;
-    top: 0.55rem;
-    right: 0;
-    bottom: 0;
-    left: calc(2.5rem + 0.55rem + 0.9rem);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .timeline-copy strong {
-    font-size: 0.86rem;
   }
 
   .sheet-layer {
@@ -1907,10 +1707,6 @@ body.diagram-popout-open {
   .rail,
   .panel-body {
     scroll-behavior: auto;
-  }
-
-  body {
-    animation: none;
   }
 
   .cursor-layer,
