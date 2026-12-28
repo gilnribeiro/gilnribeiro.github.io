@@ -21,15 +21,29 @@ export function followAllowed(): boolean {
 }
 
 export const DASH_HIT_EVENT = 'mascot-dash-hit'
+export const CURSOR_RESET_EVENT = 'mascot-cursor-reset'
+
+export type CursorHitKind = 'dash' | 'shot'
 
 export type DashHitDetail = {
   dx: number
   dy: number
+  kind: CursorHitKind
 }
 
-export function emitDashHit(dx: number, dy: number): void {
+export function emitDashHit(dx: number, dy: number, kind: CursorHitKind = 'dash'): void {
   if (!followAllowed()) {
     return
   }
-  window.dispatchEvent(new CustomEvent<DashHitDetail>(DASH_HIT_EVENT, { detail: { dx, dy } }))
+  window.dispatchEvent(new CustomEvent<DashHitDetail>(DASH_HIT_EVENT, { detail: { dx, dy, kind } }))
+}
+
+export function resetCursor(): void {
+  window.dispatchEvent(new Event(CURSOR_RESET_EVENT))
+}
+
+export const BOSS_CURSOR_EVENT = 'mascot-boss-cursor'
+
+export function setBossCursor(active: boolean): void {
+  window.dispatchEvent(new CustomEvent<boolean>(BOSS_CURSOR_EVENT, { detail: active }))
 }

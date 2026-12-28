@@ -249,3 +249,16 @@ export function mascotMarkup(pose: MascotPose = 'idle'): string {
   }
   return markup
 }
+
+export function minionPixels(): { x: number; y: number; color: string }[] {
+  const pixels: { x: number; y: number; color: string }[] = []
+  minionRows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x += 1) {
+      const color = fills[row[x] ?? '.']
+      if (color) {
+        pixels.push({ x, y, color })
+      }
+    }
+  })
+  return pixels
+}
